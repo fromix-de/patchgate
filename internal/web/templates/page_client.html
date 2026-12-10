@@ -1,0 +1,148 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+{{$client := $d.Client}}
+{{$back := .Path}}
+<nav class="crumbs" aria-label="{{.L.T "access.crumbs"}}"><a href="/clients">{{.L.T "nav.clients"}}</a> › <span>{{$client.DisplayName}}</span></nav>
+<div class="host-layout">
+  <aside class="host-card">
+    <section class="host-id">
+      <h1>{{$client.DisplayName}}</h1>
+      <span class="mono sub">{{$client.Address}}</span>
+      {{if $client.PTR}}<span class="mono sub">{{$client.PTR}}</span>{{else}}<span class="sub small">{{.L.T "host.no_ptr"}}</span>{{end}}
+      <span class="sub small">{{.L.T "client.last_seen"}}: {{if $client.LastSeenAt.IsZero}}–{{else}}{{datetime $client.LastSeenAt}}{{end}}</span>
+      <div class="host-links">
+        {{if .User.IsAdmin}}
+        <details class="host-rename">
+          <summary>{{.L.T "host.rename"}}</summary>
+          <form class="side-add" method="post" action="/clients/{{$client.ID}}">{{template "csrf" .}}
+            <input type="hidden" name="return_to" value="{{$back}}">
+            <input type="text" name="alias" value="{{$client.Alias}}" maxlength="64" aria-label="{{.L.T "client.alias"}}" placeholder="{{.L.T "client.alias"}}">
+            <button>{{.L.T "action.save"}}</button>
+          </form>
+        </details>
+        {{end}}
+        {{if .User.IsAdmin}}
+        <form method="post" action="/clients/{{$client.ID}}/ptr">{{template "csrf" .}}
+          <button class="link" title="{{.L.T "host.resolve_hint"}}">{{.L.T "host.resolve"}}</button>
+        </form>
+        {{end}}
+        <a href="/log?show=all&amp;client={{$client.Address}}">{{.L.T "client.show_log"}}</a>
+      </div>
+    </section>
+
+    <section>
+      <h2>{{.L.T "access.last_24h"}}</h2>
+      <div class="host-traffic">
+        <span><strong class="num">{{count .L $d.Traffic.Requests}}</strong> <span class="sub">{{.L.T "dashboard.requests"}}</span></span>
+        <span><a class="num{{if $d.Traffic.Denied}} deny-text{{end}}" href="/log?client={{$client.Address}}">{{count .L $d.Traffic.Denied}}</a> <span class="sub">{{.L.T "access.of_them_denied"}}</span></span>
+      </div>
+      {{with $d.TrafficBar}}
+      <svg class="host-bar thin" viewBox="0 0 1000 8" preserveAspectRatio="none" role="img" aria-label="{{$.L.T "host.traffic_bar" (count $.L $d.Traffic.Denied) (count $.L $d.Traffic.Requests)}}">
+        {{range .}}<rect class="{{.Class}}" x="{{svgnum .X}}" y="0" width="{{svgnum .W}}" height="8" rx="3"></rect>{{end}}
+      </svg>
+      {{end}}
+      <span class="sub small">{{.L.T "host.distinct" (count .L $d.Traffic.Hosts)}}</span>
+    </section>
+
+    <section>
+      <h2>{{.L.T "nav.groups"}}</h2>
+      <div class="chip-row">
+        {{range $d.MemberOf}}
+        <span class="chip tag group removable"><a href="/groups/{{.ID}}">{{.Name}}</a>{{if $.User.IsAdmin}}
+          <form method="post" action="/groups/{{.ID}}/members/{{$client.ID}}/delete">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="{{$back}}">
+            <button class="chip-x" aria-label="{{$.L.T "access.remove_from" .Name}}" title="{{$.L.T "access.remove_from" .Name}}">×</button>
+          </form>{{end}}</span>
+        {{else}}<span class="chip warn">{{.L.T "group.without"}}</span>{{end}}
+      </div>
+      {{if and .User.IsAdmin $d.OtherGroups}}
+      <form class="side-add" method="post" action="/clients/{{$client.ID}}/groups/add">{{template "csrf" .}}
+        <input type="hidden" name="return_to" value="{{$back}}">
+        <select name="group_id" aria-label="{{.L.T "access.add_group"}}">{{range $d.OtherGroups}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+        <button>{{.L.T "action.add"}}</button>
+      </form>
+      {{end}}
+    </section>
+
+    <section>
+      <h2>{{.L.T "host.direct_lists"}}</h2>
+      {{if $d.Direct}}
+      <div class="chip-row">
+        {{range $d.Direct}}
+        <span class="chip tag list removable"><a href="/presets/{{.ID}}">{{.Name}}</a>{{if $.User.IsAdmin}}
+          <form method="post" action="/clients/{{$client.ID}}/presets/toggle">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="{{$back}}"><input type="hidden" name="preset_id" value="{{.ID}}"><input type="hidden" name="assign" value="0">
+            <button class="chip-x" aria-label="{{$.L.T "access.remove_list" .Name}}" title="{{$.L.T "access.remove_list" .Name}}">×</button>
+          </form>{{end}}</span>
+        {{end}}
+      </div>
+      {{else}}<span class="sub small">{{if $d.Via}}{{.L.T "host.direct_lists_via"}}{{else}}{{.L.T "groups.no_lists"}}{{end}}</span>{{end}}
+      {{if and .User.IsAdmin $d.Other}}
+      <form class="side-add" method="post" action="/clients/{{$client.ID}}/presets/toggle">{{template "csrf" .}}
+        <input type="hidden" name="return_to" value="{{$back}}"><input type="hidden" name="assign" value="1">
+        <select name="preset_id" aria-label="{{.L.T "access.assign_list"}}">{{range $d.Other}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+        <button>{{.L.T "access.assign"}}</button>
+      </form>
+      {{end}}
+    </section>
+
+    <section>
+      <h2>{{.L.T "tls.title"}}</h2>
+      <form class="tls-form" method="post" action="/clients/{{$client.ID}}/tls">{{template "csrf" .}}
+        <input type="hidden" name="return_to" value="{{$back}}">
+        <fieldset class="seg-choice">
+          <legend class="visually-hidden">{{.L.T "tls.mode_legend"}}</legend>
+          {{range $d.TLSModes}}
+          <label><input type="radio" name="mode" value="{{.}}"{{if eq . $client.TLSMode}} checked{{end}}{{if not $.User.IsAdmin}} disabled{{end}}><span>{{$.L.T (printf "tls.client_mode_short.%s" .)}}</span></label>
+          {{end}}
+        </fieldset>
+        {{if .User.IsAdmin}}<button>{{.L.T "action.save"}}</button>{{end}}
+      </form>
+      <p class="hint small">{{if eq (print $client.TLSMode) "inherit"}}{{if $d.TLSDecrypts}}{{.L.T "access.tls_inherit_bump" $d.TLSFrom}}{{else}}{{.L.T "access.tls_inherit_splice"}}{{end}}{{else}}{{.L.T "tls.client_mode_hint"}}{{end}}</p>
+      {{if not .TLS}}<p class="hint small">{{.L.T "tls.disabled_hint"}} <a href="/tls">{{.L.T "cert.to_tls"}}</a></p>{{end}}
+    </section>
+
+    {{if $d.Reactions}}
+    <section>
+      <h2>{{.L.T "anomaly.host_reactions"}}</h2>
+      {{template "reactionrows" reactionlist . $d.Reactions false (printf "/clients/%d" $client.ID)}}
+    </section>
+    {{end}}
+
+    {{if .User.IsAdmin}}
+    <section>
+      <form method="post" action="/clients/{{$client.ID}}/delete" data-confirm="{{.L.T "confirm.delete_client"}}">{{template "csrf" .}}
+        <button class="danger wide">{{.L.T "client.delete"}}</button>
+      </form>
+    </section>
+    {{end}}
+  </aside>
+
+  <div class="host-main">
+    <section class="host-verdict" aria-labelledby="verdict-heading">
+      <h2 id="verdict-heading">{{if eq $d.Effective.Destinations 0}}{{.L.T "host.verdict_none"}}{{else if eq $d.Effective.Destinations 1}}{{.L.T "host.verdict_one"}}{{else}}{{.L.T "host.verdict" $d.Effective.Destinations}}{{end}} {{.L.T "summary.rest_blocked"}}</h2>
+      {{with $d.Effective.Origin}}
+      <svg class="host-bar" viewBox="0 0 1000 14" preserveAspectRatio="none" role="img" aria-label="{{$.L.T "summary.breakdown_host" $d.Effective.Direct $d.Effective.FromGroups $d.Effective.FromPresets}}">
+        {{range .}}<rect class="{{.Class}}" x="{{svgnum .X}}" y="0" width="{{svgnum .W}}" height="14" rx="4"></rect>{{end}}
+      </svg>
+      <ul class="host-legend">
+        {{range .}}<li><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect class="{{.Class}}" width="10" height="10" rx="2"></rect></svg>{{$.L.T (printf "host.origin.%s" .Class) .Count}}</li>{{end}}
+      </ul>
+      {{end}}
+      <p class="sub">
+        {{if not .TLS}}{{.L.T "summary.tls_disabled"}}
+        {{else if eq (print $client.TLSMode) "bump"}}<strong class="tls-text">{{.L.T "summary.tls_host_bump"}}</strong>
+        {{else if eq (print $client.TLSMode) "splice"}}{{.L.T "summary.tls_host_splice"}}
+        {{else if $d.TLSDecrypts}}<strong class="tls-text">{{.L.T "summary.tls_inherit_bump" $d.TLSFrom}}</strong>
+        {{else}}{{.L.T "summary.tls_inherit_none"}}{{end}}
+      </p>
+    </section>
+
+    {{template "checkfield" .}}
+
+    {{template "exceptionsblock" .}}
+    {{template "listsblock" .}}
+  </div>
+</div>
+{{end}}

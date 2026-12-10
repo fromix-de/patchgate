@@ -1,0 +1,120 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+{{$group := $d.Group}}
+{{$back := .Path}}
+<nav class="crumbs" aria-label="{{.L.T "access.crumbs"}}"><a href="/groups">{{.L.T "nav.groups"}}</a> › <span>{{$group.Name}}</span></nav>
+<div class="host-layout">
+  <aside class="host-card">
+    <section class="host-id">
+      <h1>{{$group.Name}}</h1>
+      {{with $group.Description}}<span class="sub">{{.}}</span>{{end}}
+      <div class="host-links">
+        {{if .User.IsAdmin}}
+        <details class="host-rename">
+          <summary>{{.L.T "group.edit"}}</summary>
+          <form class="stack" method="post" action="/groups/{{$group.ID}}">{{template "csrf" .}}
+            <input type="hidden" name="return_to" value="{{$back}}">
+            <label>{{.L.T "field.name"}} <input type="text" name="name" value="{{$group.Name}}" required maxlength="64"></label>
+            <label>{{.L.T "field.description"}} <input type="text" name="description" value="{{$group.Description}}" maxlength="500"></label>
+            <div class="buttons"><button>{{.L.T "action.save"}}</button></div>
+          </form>
+        </details>
+        {{end}}
+        <a href="/rules?group={{$group.ID}}">{{.L.T "group.rules_link"}}</a>
+      </div>
+    </section>
+
+    <section>
+      <h2>{{.L.T "tab.members"}} <span class="count">{{$group.MemberCount}}</span></h2>
+      {{if $d.Members}}
+      <ul class="side-list scroll">
+        {{range $d.Members}}
+        <li><span><a href="/clients/{{.ID}}">{{.DisplayName}}</a>{{if ne .DisplayName .Address}} <span class="sub mono">{{.Address}}</span>{{end}}{{if ne (print .TLSMode) "inherit"}} <span class="chip {{if eq (print .TLSMode) "bump"}}tls{{else}}plain{{end}}">{{$.L.T (printf "tls.client_mode_short.%s" .TLSMode)}}</span>{{end}}</span>
+          {{if $.User.IsAdmin}}<form method="post" action="/groups/{{$group.ID}}/members/{{.ID}}/delete">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="{{$back}}">
+            <button class="chip-x" aria-label="{{$.L.T "access.remove_from" $group.Name}}: {{.DisplayName}}" title="{{$.L.T "action.remove"}}">×</button>
+          </form>{{end}}</li>
+        {{end}}
+      </ul>
+      {{else}}<span class="sub small">{{.L.T "group.no_members"}}</span>{{end}}
+      {{if and .User.IsAdmin $d.Others}}
+      <form class="side-add" method="post" action="/groups/{{$group.ID}}/members">{{template "csrf" .}}
+        <input type="hidden" name="return_to" value="{{$back}}">
+        <select name="client_id" aria-label="{{.L.T "group.add_member"}}">{{range $d.Others}}<option value="{{.ID}}">{{.DisplayName}}{{if ne .DisplayName .Address}} ({{.Address}}){{end}}</option>{{end}}</select>
+        <button>{{.L.T "action.add"}}</button>
+      </form>
+      {{end}}
+    </section>
+
+    <section>
+      <h2>{{.L.T "nav.presets"}}</h2>
+      {{if $d.Direct}}
+      <div class="chip-row">
+        {{range $d.Direct}}
+        <span class="chip tag list removable"><a href="/presets/{{.ID}}">{{.Name}}</a>{{if $.User.IsAdmin}}
+          <form method="post" action="/groups/{{$group.ID}}/presets/toggle">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="{{$back}}"><input type="hidden" name="preset_id" value="{{.ID}}"><input type="hidden" name="assign" value="0">
+            <button class="chip-x" aria-label="{{$.L.T "group.remove_list" .Name}}" title="{{$.L.T "group.remove_list" .Name}}">×</button>
+          </form>{{end}}</span>
+        {{end}}
+      </div>
+      {{else}}<span class="sub small">{{.L.T "groups.no_lists"}}</span>{{end}}
+      {{if and .User.IsAdmin $d.Other}}
+      <form class="side-add" method="post" action="/groups/{{$group.ID}}/presets/toggle">{{template "csrf" .}}
+        <input type="hidden" name="return_to" value="{{$back}}"><input type="hidden" name="assign" value="1">
+        <select name="preset_id" aria-label="{{.L.T "access.assign_list"}}">{{range $d.Other}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+        <button>{{.L.T "access.assign"}}</button>
+      </form>
+      {{end}}
+    </section>
+
+    <section>
+      <h2>{{.L.T "tls.title"}}</h2>
+      <form class="tls-form" method="post" action="/groups/{{$group.ID}}/tls">{{template "csrf" .}}
+        <input type="hidden" name="return_to" value="{{$back}}">
+        <fieldset class="seg-choice">
+          <legend class="visually-hidden">{{.L.T "tls.bump_group"}}</legend>
+          <label><input type="radio" name="tls" value="on"{{if $group.TLSBump}} checked{{end}}{{if not .User.IsAdmin}} disabled{{end}}><span>{{.L.T "group.tls_on"}}</span></label>
+          <label><input type="radio" name="tls" value="off"{{if not $group.TLSBump}} checked{{end}}{{if not .User.IsAdmin}} disabled{{end}}><span>{{.L.T "group.tls_off"}}</span></label>
+        </fieldset>
+        {{if .User.IsAdmin}}<button>{{.L.T "action.save"}}</button>{{end}}
+      </form>
+      <p class="hint small">{{.L.T "tls.group_hint"}}{{if eq $d.OwnTLS 1}} {{.L.T "summary.own_tls_one"}}{{else if $d.OwnTLS}} {{.L.T "summary.own_tls" $d.OwnTLS}}{{end}}</p>
+      {{if not .TLS}}<p class="hint small">{{.L.T "tls.disabled_hint"}} <a href="/tls">{{.L.T "cert.to_tls"}}</a></p>{{end}}
+    </section>
+
+    {{if .User.IsAdmin}}
+    <section>
+      <form method="post" action="/groups/{{$group.ID}}/delete" data-confirm="{{.L.T "confirm.delete_group"}}">{{template "csrf" .}}
+        <button class="danger wide">{{.L.T "group.delete"}}</button>
+      </form>
+    </section>
+    {{end}}
+  </aside>
+
+  <div class="host-main">
+    <section class="host-verdict" aria-labelledby="verdict-heading">
+      <h2 id="verdict-heading">{{if eq $d.Effective.Destinations 0}}{{.L.T "group.verdict_none"}}{{else if eq $d.Effective.Destinations 1}}{{.L.T "group.verdict_one"}}{{else}}{{.L.T "group.verdict" $d.Effective.Destinations}}{{end}}</h2>
+      {{with $d.Effective.Origin}}
+      <svg class="host-bar" viewBox="0 0 1000 14" preserveAspectRatio="none" role="img" aria-label="{{$.L.T "summary.breakdown_group" $d.Effective.Direct $d.Effective.FromPresets}}">
+        {{range .}}<rect class="{{.Class}}" x="{{svgnum .X}}" y="0" width="{{svgnum .W}}" height="14" rx="4"></rect>{{end}}
+      </svg>
+      <ul class="host-legend">
+        {{range .}}<li><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect class="{{.Class}}" width="10" height="10" rx="2"></rect></svg>{{$.L.T (printf "host.origin.%s" .Class) .Count}}</li>{{end}}
+      </ul>
+      {{end}}
+      <p class="sub">
+        {{if not .TLS}}{{.L.T "summary.tls_disabled"}}
+        {{else if $group.TLSBump}}<strong class="tls-text">{{.L.T "summary.tls_group_bump"}}</strong>
+        {{else}}{{.L.T "summary.tls_group_splice"}}{{end}}
+        {{.L.T "summary.group_more"}}
+      </p>
+    </section>
+
+    {{template "checkfield" .}}
+    {{template "exceptionsblock" .}}
+    {{template "listsblock" .}}
+  </div>
+</div>
+{{end}}

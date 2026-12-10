@@ -1,0 +1,34 @@
+{{define "content"}}
+<form class="card inline" method="post" action="/users">{{template "csrf" .}}
+  <label>{{.L.T "user.username"}} <input type="text" name="username" required maxlength="32" autocomplete="off"></label>
+  <label>{{.L.T "user.password"}} <input type="password" name="password" required autocomplete="new-password"></label>
+  <label>{{.L.T "user.role"}}
+    <select name="role">{{range .Data.Roles}}<option value="{{.}}">{{$.L.T (printf "role.%s" .)}}</option>{{end}}</select>
+  </label>
+  <button class="primary">{{.L.T "action.add"}}</button>
+</form>
+<table>
+  <thead><tr><th>{{.L.T "user.username"}}</th><th>{{.L.T "user.role"}} / {{.L.T "user.reset_password"}}</th><th>{{.L.T "rule.created"}}</th><th></th></tr></thead>
+  <tbody>
+  {{range .Data.Users}}
+    {{$user := .}}
+    <tr>
+      <td>{{.Username}}</td>
+      <td>
+        <form class="inline" method="post" action="/users/{{.ID}}">{{template "csrf" $}}
+          <select name="role" aria-label="{{$.L.T "user.role"}}">{{range $.Data.Roles}}<option value="{{.}}"{{if eq . $user.Role}} selected{{end}}>{{$.L.T (printf "role.%s" .)}}</option>{{end}}</select>
+          <input type="password" name="password" placeholder="{{$.L.T "user.reset_password"}}" aria-label="{{$.L.T "user.reset_password"}}" autocomplete="new-password">
+          <button>{{$.L.T "action.save"}}</button>
+        </form>
+      </td>
+      <td>{{datetime .CreatedAt}}</td>
+      <td class="actions">{{if ne .ID $.User.ID}}
+        <form method="post" action="/users/{{.ID}}/delete" data-confirm="{{$.L.T "confirm.delete_user"}}">{{template "csrf" $}}
+          <button class="danger">{{$.L.T "action.delete"}}</button>
+        </form>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{end}}

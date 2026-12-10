@@ -1,0 +1,457 @@
+# Default presets. Override with presets.seed_file.
+#
+# A preset is created once: on the first start, or on the first start of a
+# version that adds it. Presets deleted later are not recreated, and changes
+# to an existing preset are kept.
+#
+# Distributions that pick a mirror through a mirrorlist or metalink may send
+# clients to third-party mirrors that are not listed here. For those, point
+# the repository configuration at the vendor host named in the note.
+presets:
+  - name: Debian Updates & Security
+    description: Debian package repositories and security updates
+    rules:
+      - kind: wildcard
+        value: .debian.org
+        note: deb.debian.org and security.debian.org (CDN-backed, no CDN domain needed), ftp.<country>.debian.org
+      - kind: wildcard
+        value: .debian.net
+
+  - name: OpenBSD Base, Syspatch & Packages
+    description: OpenBSD base system, syspatch, firmware and packages
+    rules:
+      - kind: domain
+        value: cdn.openbsd.org
+      - kind: domain
+        value: ftp.openbsd.org
+      - kind: wildcard
+        value: .openbsd.org
+      - kind: domain
+        value: firmware.openbsd.org
+
+  - name: Windows Update & Delivery Optimization
+    description: Windows Update and Delivery Optimization for Windows clients and Windows Server without WSUS
+    rules:
+      - kind: wildcard
+        value: .windowsupdate.com
+        note: includes download.windowsupdate.com and ctldl.windowsupdate.com (root certificate lists)
+      - kind: wildcard
+        value: .update.microsoft.com
+      - kind: wildcard
+        value: .download.windowsupdate.com
+      - kind: domain
+        value: download.microsoft.com
+      - kind: domain
+        value: ntservicepack.microsoft.com
+      - kind: wildcard
+        value: .delivery.mp.microsoft.com
+      - kind: wildcard
+        value: .do.dsp.mp.microsoft.com
+      - kind: domain
+        value: tsfe.trafficshaping.dsp.mp.microsoft.com
+      - kind: wildcard
+        value: .windowsupdate.microsoft.com
+      - kind: domain
+        value: wustat.windows.com
+      - kind: wildcard
+        value: .api.cdp.microsoft.com
+        note: update check API
+      - kind: domain
+        value: adl.windows.com
+        note: compatibility database
+      - kind: domain
+        value: emdl.ws.microsoft.com
+
+  - name: Windows Server Update Services (WSUS)
+    description: Upstream synchronisation of the first WSUS server with Microsoft Update
+    rules:
+      - kind: wildcard
+        value: .windowsupdate.microsoft.com
+        note: includes windowsupdate.microsoft.com
+      - kind: wildcard
+        value: .update.microsoft.com
+      - kind: wildcard
+        value: .windowsupdate.com
+        note: includes download.windowsupdate.com
+      - kind: domain
+        value: download.microsoft.com
+      - kind: domain
+        value: wustat.windows.com
+      - kind: domain
+        value: ntservicepack.microsoft.com
+      - kind: domain
+        value: go.microsoft.com
+      - kind: wildcard
+        value: .delivery.mp.microsoft.com
+        note: includes dl.delivery.mp.microsoft.com
+
+  - name: Ubuntu Updates & Security
+    description: Ubuntu archive, country mirrors and security updates
+    rules:
+      - kind: wildcard
+        value: .archive.ubuntu.com
+        note: archive.ubuntu.com and country mirrors such as de.archive.ubuntu.com
+      - kind: domain
+        value: security.ubuntu.com
+      - kind: domain
+        value: ports.ubuntu.com
+        note: arm64 and other non-x86 architectures
+
+  - name: Ubuntu Pro (ESM & Livepatch)
+    description: Ubuntu Pro attachment, Expanded Security Maintenance and Livepatch
+    rules:
+      - kind: domain
+        value: contracts.canonical.com
+      - kind: domain
+        value: esm.ubuntu.com
+      - kind: domain
+        value: livepatch.canonical.com
+      - kind: domain
+        value: livepatch-files.canonical.com
+      - kind: domain
+        value: api.snapcraft.io
+        note: Livepatch is installed as a snap
+      - kind: wildcard
+        value: .snapcraftcontent.com
+
+  - name: Red Hat Enterprise Linux
+    description: RHEL subscription and content delivery network
+    rules:
+      - kind: domain
+        value: cdn.redhat.com
+      - kind: domain
+        value: subscription.rhsm.redhat.com
+      - kind: domain
+        value: subscription.rhn.redhat.com
+        note: older RHEL releases
+
+  - name: Rocky Linux
+    description: Rocky Linux repositories
+    rules:
+      - kind: domain
+        value: mirrors.rockylinux.org
+        note: mirrorlist; may send clients to third-party mirrors, set baseurl to dl.rockylinux.org to avoid that
+      - kind: domain
+        value: dl.rockylinux.org
+      - kind: domain
+        value: download.rockylinux.org
+
+  - name: AlmaLinux
+    description: AlmaLinux repositories
+    rules:
+      - kind: domain
+        value: mirrors.almalinux.org
+        note: mirrorlist; may send clients to third-party mirrors, set baseurl to repo.almalinux.org to avoid that
+      - kind: domain
+        value: repo.almalinux.org
+
+  - name: CentOS Stream
+    description: CentOS Stream 9 and 10 repositories
+    rules:
+      - kind: domain
+        value: mirrors.centos.org
+        note: mirrorlist; may send clients to third-party mirrors, set baseurl to mirror.stream.centos.org to avoid that
+      - kind: domain
+        value: mirror.stream.centos.org
+
+  - name: Fedora
+    description: Fedora repositories
+    rules:
+      - kind: domain
+        value: mirrors.fedoraproject.org
+        note: metalink; may send clients to third-party mirrors, set baseurl to dl.fedoraproject.org to avoid that
+      - kind: domain
+        value: dl.fedoraproject.org
+
+  - name: Oracle Linux
+    description: Oracle Linux yum server
+    rules:
+      - kind: domain
+        value: yum.oracle.com
+
+  - name: SUSE Linux Enterprise
+    description: SUSE Customer Center registration and update repositories
+    rules:
+      - kind: domain
+        value: scc.suse.com
+      - kind: domain
+        value: updates.suse.com
+      - kind: domain
+        value: installer-updates.suse.com
+
+  - name: openSUSE Leap & Tumbleweed
+    description: openSUSE repositories
+    rules:
+      - kind: domain
+        value: cdn.opensuse.org
+      - kind: domain
+        value: download.opensuse.org
+        note: redirects to third-party mirrors; cdn.opensuse.org avoids that
+
+  - name: Alpine Linux
+    description: Alpine Linux package repositories
+    rules:
+      - kind: domain
+        value: dl-cdn.alpinelinux.org
+
+  - name: Arch Linux
+    description: Arch Linux package mirror
+    rules:
+      - kind: domain
+        value: geo.mirror.pkgbuild.com
+        note: GeoDNS mirror; enable it in /etc/pacman.d/mirrorlist
+
+  - name: FreeBSD Update & Packages
+    description: freebsd-update and pkg
+    rules:
+      - kind: wildcard
+        value: .freebsd.org
+        note: update.FreeBSD.org and pkg.FreeBSD.org look up mirrors such as update1.FreeBSD.org in DNS
+
+  - name: NetBSD
+    description: NetBSD releases and pkgsrc binary packages
+    rules:
+      - kind: domain
+        value: cdn.netbsd.org
+      - kind: domain
+        value: ftp.netbsd.org
+
+  - name: Oracle Solaris 11
+    description: Oracle Solaris IPS release and support repositories
+    no_tls_inspection: true
+    rules:
+      - kind: domain
+        value: pkg.oracle.com
+        note: the support repository needs a client certificate, so TLS must not be decrypted
+
+  # Network appliances. They check the vendor's certificates and cannot be
+  # given the proxy CA, so TLS is never decrypted. Only the HTTPS services
+  # are listed: an HTTP proxy cannot carry UDP or other TCP ports, and the
+  # device must support an explicit proxy for the service.
+
+  - name: Cisco Smart Licensing
+    description: Cisco Smart Software Manager (CSSM) for IOS XE, ASA, FTD/FMC, ISE and other Cisco products
+    no_tls_inspection: true
+    rules:
+      - kind: domain
+        value: smartreceiver.cisco.com
+        note: smart licensing (e.g. FMC 7.3 and later, Secure Web Appliance, ISE); Cisco advises no TLS decryption in the path
+      - kind: domain
+        value: tools.cisco.com
+        note: smart licensing of older releases (e.g. FMC before 7.3)
+
+  - name: HPE Aruba Networking Central & Activate
+    description: Classic Central device communication, Activate provisioning, firmware and security feeds for APs, switches and gateways
+    no_tls_inspection: true
+    rules:
+      - kind: wildcard
+        value: .central.arubanetworks.com
+        note: device connectivity, streaming telemetry, ORO/OTO, OpenFlow and RCS of all regions (e.g. device-eucentral3.central.arubanetworks.com); cloud guest RADIUS on TCP 2083 does not pass the proxy
+      - kind: domain
+        value: activate.arubanetworks.com
+        note: provisioning rules in Activate
+      - kind: domain
+        value: device.arubanetworks.com
+        note: Activate (not used by AOS-CX)
+      - kind: domain
+        value: devices-v2.arubanetworks.com
+        note: Activate
+      - kind: domain
+        value: est.arubanetworks.com
+        note: certificate provisioning (EST) for 2530 switches
+      - kind: domain
+        value: common.cloud.hpe.com
+        note: firmware registry for the software images of all device types; also the HPE GreenLake portal
+      - kind: domain
+        value: h30326.www3.hpe.com
+        note: AOS-CX firmware and DRT updates
+      - kind: domain
+        value: d20kce0f6gvxjn.cloudfront.net
+        note: gateway IDS/IPS rulesets
+      - kind: domain
+        value: aruba.brightcloud.com
+        note: application and web content classification
+      - kind: domain
+        value: bcap15-dualstack.brightcloud.com
+        note: website categories
+      - kind: domain
+        value: database-dualstack.brightcloud.com
+        note: website classification database
+      - kind: domain
+        value: api-dualstack.bcti.brightcloud.com
+        note: IP reputation and geolocation
+      - kind: domain
+        value: api.bcti.brightcloud.com
+        note: application and web content classification
+
+  - name: Juniper Mist Cloud
+    description: Juniper Mist cloud for APs, EX/CX switches, SRX firewalls and Session Smart Routers (all cloud regions)
+    no_tls_inspection: true
+    rules:
+      - kind: wildcard
+        value: .mist.com
+        note: portal, API, ZTP and redirect of all regions (e.g. ztp.eu.mist.com); oc-term (TCP 2200), srx-log-terminator (TCP 6514) and radsec (TCP 2083) do not pass the proxy
+      - kind: wildcard
+        value: .mistsys.net
+        note: cloud connection (ep-terminator, jma-terminator of Global 01)
+      - kind: domain
+        value: redirect.juniper.net
+        note: EX and SRX redirect service
+      - kind: domain
+        value: cdn.juniper.net
+        note: EX switches
+      - kind: domain
+        value: signatures.juniper.net
+        note: SRX signature updates
+      - kind: domain
+        value: software.128technology.com
+        note: Session Smart Router software
+      - kind: domain
+        value: rp.cloud.threatseeker.com
+        note: Session Smart Router
+
+  - name: LANCOM Management Cloud & Firmware
+    description: LANCOM Management Cloud (LMC) and firmware updates for LANCOM routers, switches and access points
+    no_tls_inspection: true
+    rules:
+      - kind: domain
+        value: pairing.cloud.lancom.de
+        note: LMC pairing
+      - kind: domain
+        value: control.cloud.lancom.de
+        note: LMC control
+      - kind: domain
+        value: devicetunnel.cloud.lancom.de
+        note: LMC
+      - kind: domain
+        value: update.lancom-systems.de
+        note: firmware, on instruction from the LMC or its auto updater
+      - kind: domain
+        value: downloads.lancom-systems.de
+        note: firmware
+
+  - name: Fortinet FortiGuard & FortiGate Cloud
+    description: FortiGuard updates and HTTPS rating, FortiCare registration and FortiGate Cloud for FortiGate (anycast and non-anycast servers)
+    no_tls_inspection: true
+    rules:
+      - kind: domain
+        value: globalupdate.fortinet.net
+        note: FortiGuard object download (anycast)
+      - kind: domain
+        value: update.fortiguard.net
+        note: FortiGuard object download (non-anycast)
+      - kind: domain
+        value: globalguardservice.fortinet.net
+        note: web filter and antispam rating over HTTPS (anycast); rating over UDP (service.fortiguard.net) does not pass the proxy
+      - kind: domain
+        value: securewf.fortiguard.net
+        note: web filter and antispam rating over HTTPS (non-anycast)
+      - kind: domain
+        value: service.fortiguard.net
+        note: named by Fortinet for updates through a proxy
+      - kind: domain
+        value: globalregistration.fortinet.net
+        note: FortiCare registration (anycast)
+      - kind: domain
+        value: directregistration.fortinet.com
+        note: FortiCare registration and FortiToken Mobile (non-anycast)
+      - kind: domain
+        value: globaldevcollect.fortinet.net
+        note: device info collection
+      - kind: domain
+        value: globaldevquery.fortinet.net
+        note: device info query
+      - kind: domain
+        value: globallogctrl.fortinet.net
+        note: FortiGate Cloud logging (anycast)
+      - kind: domain
+        value: logctrl1.fortinet.com
+        note: FortiGate Cloud logging (non-anycast)
+      - kind: domain
+        value: globalmgrctrl.fortinet.net
+        note: FortiGate Cloud management (anycast)
+      - kind: domain
+        value: mgrctrl1.fortinet.com
+        note: FortiGate Cloud management (non-anycast)
+      - kind: domain
+        value: globalmsgctrl.fortinet.net
+        note: FortiGate Cloud messaging (anycast)
+      - kind: domain
+        value: msgctrl1.fortinet.com
+        note: FortiGate Cloud messaging (non-anycast)
+      - kind: domain
+        value: globalaptctrl.fortinet.net
+        note: FortiGate Cloud sandbox (anycast)
+      - kind: domain
+        value: aptctrl1.fortinet.com
+        note: FortiGate Cloud sandbox (non-anycast)
+      - kind: domain
+        value: globalproductapi.fortinet.net
+        note: GUI icon download (anycast)
+      - kind: domain
+        value: productapi.fortinet.net
+        note: GUI icon download (non-anycast)
+      - kind: domain
+        value: globalgip.fortinet.net
+        note: GeoIP (anycast)
+      - kind: domain
+        value: gip.fortinet.net
+        note: GeoIP (non-anycast)
+
+  - name: Palo Alto Networks Content Updates & Cloud Services
+    description: Dynamic updates, URL filtering, DNS Security, inline ML, cloud services and WildFire for PAN-OS firewalls
+    no_tls_inspection: true
+    rules:
+      - kind: domain
+        value: updates.paloaltonetworks.com
+        note: update server (recommended setting)
+      - kind: domain
+        value: downloads.paloaltonetworks.com
+        note: content downloads
+      - kind: domain
+        value: proditpdownloads.paloaltonetworks.com
+        note: content downloads
+      - kind: domain
+        value: us-static.updates.paloaltonetworks.com
+        note: static update server
+      - kind: domain
+        value: data.threatvault.paloaltonetworks.com
+        note: ThreatVault (threat ID and DNS exceptions)
+      - kind: wildcard
+        value: .urlcloud.paloaltonetworks.com
+        note: PAN-DB URL filtering and its regional servers
+      - kind: wildcard
+        value: .services-edge.paloaltonetworks.com
+        note: cloud services (hawkeye and its regional servers)
+      - kind: wildcard
+        value: .dns.service.paloaltonetworks.com
+        note: DNS Security cloud, telemetry and allow list
+      - kind: domain
+        value: ml.service.paloaltonetworks.com
+        note: URL Filtering and WildFire inline ML
+      - kind: wildcard
+        value: .wildfire.paloaltonetworks.com
+        note: WildFire, global and regional clouds (e.g. de.wildfire.paloaltonetworks.com)
+
+  - name: Sophos Firewall Updates & Sophos Central
+    description: Firmware, pattern and signature updates, licensing, zero-day protection and Sophos Central management for Sophos Firewall (SFOS)
+    no_tls_inspection: true
+    rules:
+      - kind: wildcard
+        value: .sophosupd.com
+        note: Up2Date (firmware, AV, IPS and application signatures, AP/RED firmware)
+      - kind: wildcard
+        value: .sophos.com
+        note: Up2Date (.u2d.sophos.com), licensing (.soa.sophos.com), zero-day protection, heartbeat, telemetry and Sophos Central firewall management
+      - kind: domain
+        value: 4.sophosxl.net
+        note: web categorization and IP reputation
+      - kind: domain
+        value: oem.avdl.ctmail.com
+        note: Commtouch AV of small appliances (HTTP)
+      - kind: domain
+        value: tf-presigned-url-eu-central-1-prod-firewall-bucket.s3.eu-central-1.amazonaws.com
+        note: Central Firewall Reporting, region eu-central-1; other regions use the same pattern
+      - kind: domain
+        value: eu-central-1-firewall-backup.s3.eu-central-1.amazonaws.com
+        note: Central firewall backup, region eu-central-1; other regions use the same pattern

@@ -1,0 +1,71 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<header class="log-head">
+  <h1>{{.L.T "nav.presets"}}</h1>
+  <div class="head-actions">
+    <details class="head-menu">
+      <summary class="button">{{.L.T "preset.export"}}</summary>
+      <div class="head-panel">
+        <a class="button" href="/presets/export?format=json">{{.L.T "preset.export_json"}}</a>
+        <a class="button" href="/presets/export?format=yaml">{{.L.T "preset.export_yaml"}}</a>
+      </div>
+    </details>
+    {{if .User.IsAdmin}}
+    <details class="head-menu">
+      <summary class="button">{{.L.T "action.import"}}</summary>
+      <div class="head-panel">
+        <form class="stack" method="post" action="/presets/import" enctype="multipart/form-data" data-confirm="{{.L.T "confirm.import"}}">{{template "csrf" .}}
+          <label>{{.L.T "preset.import_file"}} <input type="file" name="file" accept=".json,.yaml,.yml" required></label>
+          <p class="hint small">{{.L.T "preset.import_hint"}}</p>
+          <div class="buttons"><button>{{.L.T "action.import"}}</button></div>
+        </form>
+      </div>
+    </details>
+    <details class="head-menu">
+      <summary class="button primary">{{.L.T "preset.new"}}</summary>
+      <div class="head-panel">
+        <form class="stack" method="post" action="/presets">{{template "csrf" .}}
+          <label>{{.L.T "field.name"}} <input type="text" name="name" required maxlength="64"></label>
+          <label>{{.L.T "field.description"}} <input type="text" name="description" maxlength="500"></label>
+          <div class="buttons"><button class="primary">{{.L.T "action.add"}}</button></div>
+        </form>
+      </div>
+    </details>
+    {{end}}
+  </div>
+</header>
+<p class="sub lead">{{.L.T "preset.intro"}}</p>
+
+<form class="log-filters" method="get" action="/presets" data-autosubmit>
+  <fieldset class="seg-choice">
+    <legend class="visually-hidden">{{.L.T "preset.show"}}</legend>
+    <label><input type="radio" name="show" value=""{{if not (or (eq $d.Show "assigned") (eq $d.Show "unassigned"))}} checked{{end}}><span>{{.L.T "preset.show_all"}} <small class="count">{{$d.Counts.All}}</small></span></label>
+    <label><input type="radio" name="show" value="assigned"{{if eq $d.Show "assigned"}} checked{{end}}><span>{{.L.T "preset.show_assigned"}} <small class="count">{{$d.Counts.Assigned}}</small></span></label>
+    <label><input type="radio" name="show" value="unassigned"{{if eq $d.Show "unassigned"}} checked{{end}}><span>{{.L.T "preset.show_unassigned"}} <small class="count">{{$d.Counts.Unassigned}}</small></span></label>
+  </fieldset>
+  <input type="search" name="q" value="{{$d.Search}}" maxlength="200" aria-label="{{.L.T "preset.search"}}" placeholder="{{.L.T "preset.search_placeholder"}}">
+  <button>{{.L.T "action.filter"}}</button>
+</form>
+
+{{if $d.Rows}}
+<div class="table-wrap">
+<table class="preset-table">
+  <thead><tr><th>{{.L.T "field.name"}}</th><th class="num">{{.L.T "preset.rules"}}</th><th>{{.L.T "preset.used_by"}}</th><th>{{.L.T "log.tls"}}</th><th>{{.L.T "preset.updated"}}</th></tr></thead>
+  <tbody>
+  {{range $d.Rows}}
+    <tr>
+      <td class="preset-name"><a href="/presets/{{.ID}}">{{.Name}}</a>{{with .Description}}<span class="sub">{{.}}</span>{{end}}</td>
+      <td class="num">{{.RuleCount}}</td>
+      <td>{{if .Uses}}<span class="chip-row">{{range .Uses}}{{if .Target.IsGroup}}<a class="chip tag group" href="/groups/{{.Target.GroupID}}">{{.Target.Name}} <span class="count">{{.Members}}</span></a>{{else}}<a class="chip tag" href="/clients/{{.Target.ClientID}}"><span class="sub">{{$.L.T "preset.host"}}</span> {{.Target.Name}}</a>{{end}}{{end}}</span>{{else}}<span class="sub small">{{$.L.T "preset.unassigned"}}</span>{{end}}</td>
+      <td class="nowrap">{{if .ForceBump}}<span class="chip tls">{{$.L.T "tls.preset_mode.bump"}}</span>{{else if .NoBump}}<span class="chip warn">{{$.L.T "tls.preset_mode.splice"}}</span>{{else}}<span class="sub small">{{$.L.T "tls.preset_mode.inherit"}}</span>{{end}}</td>
+      <td class="sub small nowrap">{{datetime .UpdatedAt}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else if or $d.Counts.All $d.Search}}<p class="empty">{{.L.T "preset.none_filtered"}}</p>
+{{else}}<p class="empty">{{.L.T "preset.none"}}</p>{{end}}
+{{end}}
+

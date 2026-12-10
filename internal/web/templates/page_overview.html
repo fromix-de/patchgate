@@ -1,0 +1,206 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<section class="state-band state-{{$d.State}}" aria-labelledby="state-heading">
+  <div class="state-head">
+    <div class="state-title">
+      <h1 id="state-heading">{{$d.Headline}}</h1>
+      <p>{{.L.T "overview.state.sub"}}</p>
+    </div>
+    <dl class="state-figures">
+      <div><dt>{{.L.T "overview.kpi.requests"}}</dt><dd><a href="/stats">{{count .L $d.KPI.Requests}}</a></dd></div>
+      <div><dt>{{.L.T "overview.kpi.denied"}}</dt><dd><a class="deny-text" href="/log">{{count .L $d.KPI.Denied}}</a> <span class="sub">{{percent .L $d.KPI.DeniedPercent}} %</span></dd></div>
+      <div><dt>{{.L.T "overview.kpi.hosts"}}</dt><dd><a href="/clients">{{$d.KPI.ActiveHosts}}</a></dd></div>
+      <div><dt>{{.L.T "overview.kpi.exceptions"}}</dt><dd><a href="/rules">{{$d.KPI.Exceptions}}</a></dd></div>
+      <div><dt>{{.L.T "overview.kpi.ignored" (count .L $d.KPI.IgnoredHits)}}</dt><dd><a href="/ignored">{{$d.KPI.Ignored}}</a></dd></div>
+    </dl>
+  </div>
+
+  <div class="watch">
+    <div class="watch-head">
+      <h2>{{.L.T "overview.watch"}}</h2>
+      {{if .User.IsAdmin}}<a href="/settings?tab=anomalies">{{.L.T "overview.thresholds"}}</a>{{end}}
+    </div>
+    <ul class="watch-strip">
+      {{range $d.Tiles}}
+      <li class="{{if .Alert}}alert{{else if not .Enabled}}off{{else if .Handled}}handled{{else}}ok{{end}}">
+        <details>
+          <summary>
+            <span class="lamp-name"><svg class="lamp" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4"></circle></svg>{{$.L.T (printf "anomaly.%s.title" .Key)}}</span>
+            <span class="lamp-state">{{if not .Enabled}}{{$.L.T "anomaly.off"}}{{else if .Alert}}{{if eq (len .Hosts) 1}}{{$.L.T "anomaly.hosts_one"}}{{else}}{{$.L.T "anomaly.hosts" (len .Hosts)}}{{end}}{{else if .Handled}}{{$.L.T "anomaly.handled" (len .Handled)}}{{else}}{{$.L.T "anomaly.ok"}}{{end}}</span>
+          </summary>
+          <p>{{$.L.T (printf "anomaly.%s.explain" .Key)}}</p>
+        </details>
+      </li>
+      {{end}}
+    </ul>
+  </div>
+
+  {{if $d.Alerts}}
+  <div class="watch-alerts">
+    {{range $d.Tiles}}{{if .Alert}}
+    <div class="watch-alert">
+      <h3>{{$.L.T (printf "anomaly.%s.title" .Key)}}</h3>
+      <p class="sub">{{$.L.T (printf "anomaly.%s.explain" .Key)}}</p>
+      <ul class="findings">
+        {{range .Hosts}}{{template "anomalyhost" anomalyctx $ .}}{{end}}
+      </ul>
+    </div>
+    {{end}}{{end}}
+  </div>
+  {{end}}
+  {{with $d.Handled}}
+  <details class="handled-findings">
+    <summary>{{$.L.T "anomaly.handled_list" (len .)}}</summary>
+    <ul class="findings">
+      {{range .}}{{template "anomalyhost" anomalyctx $ .}}{{end}}
+    </ul>
+  </details>
+  {{end}}
+</section>
+
+<div class="overview-grid">
+<section class="card" aria-labelledby="todo-heading">
+  <h2 id="todo-heading">{{.L.T "overview.todo"}} <span class="count">{{$d.Tasks}}</span></h2>
+  {{if not $d.Tasks}}
+  <p class="sub">{{.L.T "overview.todo_none"}}</p>
+  <p><a href="/ignored">{{.L.T "overview.ignored_link"}}</a></p>
+  {{end}}
+
+  {{with $d.Cert}}
+  <div class="todo warn">
+    <strong>{{if .NoAddress}}{{$.L.T "overview.tls_no_address"}}{{else if .Missing}}{{$.L.T "overview.cert_missing"}}{{else if .Expired}}{{$.L.T "overview.cert_expired" (datetime .NotAfter)}}{{else}}{{$.L.T "overview.cert_expiring" .Days (datetime .NotAfter)}}{{end}}</strong>
+    <a href="{{if $.User.IsAdmin}}/settings?tab=tls{{else}}/tls{{end}}">{{$.L.T "overview.cert_open"}}</a>
+  </div>
+  {{end}}
+
+  {{with $d.MailFailure}}
+  <div class="todo warn">
+    <strong>{{$.L.T "overview.mail_failed" (datetime .At)}}</strong> <span class="sub mono">{{.Error}}</span>
+    <a href="/settings?tab=notifications">{{$.L.T "overview.mail_open"}}</a>
+  </div>
+  {{end}}
+
+  {{if $d.NewHosts}}
+  <div class="todo-group">
+    <h3><span>{{.L.T "overview.new_hosts"}} <span class="count">{{$d.NewHostsAll}}</span></span><span class="sub">{{.L.T "overview.new_hosts_hint"}}</span></h3>
+    <ul class="todo-list">
+      {{range $d.NewHosts}}
+      <li>
+        <span><a href="/clients/{{.ID}}"{{if eq .DisplayName .Address}} class="mono"{{end}}>{{.DisplayName}}</a>{{if ne .DisplayName .Address}} <span class="sub mono">{{.Address}}</span>{{end}} <span class="sub">{{if .LastSeenAt.IsZero}}{{$.L.T "overview.never_seen"}}{{else}}{{$.L.T "overview.seen" (datetime .LastSeenAt)}}{{end}}</span></span>
+        {{if and $.User.IsAdmin $d.Groups}}
+        <form class="inline" method="post" action="/clients/{{.ID}}/groups">{{template "csrf" $}}
+          <input type="hidden" name="return_to" value="/">
+          <select name="group" aria-label="{{$.L.T "overview.assign_group"}}">{{range $d.Groups}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+          <button>{{$.L.T "overview.assign"}}</button>
+        </form>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+  </div>
+  {{end}}
+
+  {{if $d.Undecided}}
+  <div class="todo-group">
+    <h3><span>{{.L.T "overview.undecided"}} <span class="count">{{$d.OpenAll}}</span></span><a class="sub" href="/log/open">{{.L.T "overview.show_all"}}</a></h3>
+    <ul class="todo-list">
+      {{range $d.Undecided}}
+      <li>
+        <span class="two-line"><span class="mono strong">{{.Host}}</span><span class="sub">{{$.L.T "overview.from"}} {{range $i, $h := .Hosts}}{{if $i}}, {{end}}{{$h}}{{end}}, {{$.L.T "overview.hits" (count $.L .Hits)}}</span></span>
+        {{if $.User.IsAdmin}}<span class="actions">
+          <a class="button primary" href="/approve/{{.EntryID}}?return_to=/">{{$.L.T "action.approve"}}</a>
+          <a class="button" href="/approve/{{.EntryID}}?decision=ignore&return_to=/">{{$.L.T "action.ignore"}}</a>
+        </span>{{end}}
+      </li>
+      {{end}}
+    </ul>
+  </div>
+  {{end}}
+
+  {{if $d.Expiring}}
+  <div class="todo-group">
+    <h3><span>{{.L.T "overview.expiring"}} <span class="count">{{len $d.Expiring}}</span></span></h3>
+    <ul class="todo-list">
+      {{range $d.Expiring}}
+      <li>
+        <span class="two-line"><span>{{template "rulevalue" .}} <span class="badge exception">{{$.L.T "exception.badge"}}</span></span><span class="sub">{{if .Target.IsGroup}}{{$.L.T "source.group" .Target.Name}}{{else}}{{.Target.Name}}{{end}}, {{$.L.T "rule.until"}} {{datetime .ExpiresAt}}</span></span>
+        {{if $.User.IsAdmin}}
+        <form class="inline" method="post" action="/rules/{{.ID}}/extend">{{template "csrf" $}}
+          <input type="hidden" name="return_to" value="/">
+          <select name="ttl" aria-label="{{$.L.T "rule.ttl"}}">{{range $d.TTLs}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{if eq .Value "0"}}{{$.L.T "ttl.permanent"}}{{else}}{{duration $.L .Duration}}{{end}}</option>{{end}}</select>
+          <button>{{$.L.T "overview.extend"}}</button>
+        </form>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+  </div>
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="blocks-heading">
+  <div class="card-head">
+    <h2 id="blocks-heading">{{.L.T "overview.blocks"}}</h2>
+    <span class="card-links"><span class="live" data-live-indicator>{{.L.T "log.live"}}</span> <a href="/log">{{.L.T "nav.log"}}</a></span>
+  </div>
+  <table class="blocks">
+    <tbody data-live="/events?view=compact" data-max-rows="{{$d.MaxRows}}">
+      {{range $d.Blocks}}{{template "blockrow" (rowctx $ .)}}{{end}}
+    </tbody>
+  </table>
+  {{if not $d.Blocks}}<p class="empty">{{.L.T "log.empty"}}</p>{{end}}
+</section>
+</div>
+{{end}}
+
+{{/* anomalyhost lists one flagged host with the reactions to it. It
+     expects an anomalyContext. */}}
+{{define "anomalyhost"}}{{$h := .Host}}{{$p := .Page}}{{$handled := $h.Reaction.ID}}
+<li class="finding{{if $handled}} handled{{end}}">
+  <span class="finding-text">{{if $handled}}<strong>{{$p.L.T (printf "anomaly.%s.title" $h.Indicator)}}:</strong> {{end}}{{if $h.ClientID}}<a href="/clients/{{$h.ClientID}}">{{$h.Name}}</a>{{else}}<a href="/log?client={{$h.Address}}">{{$h.Name}}</a>{{end}}{{if ne $h.Name $h.Address}} <span class="sub mono">{{$h.Address}}</span>{{end}} <span>{{$h.Text}}</span>
+    {{if $handled}}<span class="finding-state">{{if eq $h.Reaction.Kind "mute"}}{{$p.L.T "anomaly.muted_until" (datetime $h.Reaction.ExpiresAt) $h.Reaction.CreatedBy}}{{else}}{{$p.L.T "anomaly.acked_by" $h.Reaction.CreatedBy (datetime $h.Reaction.CreatedAt)}}{{end}}{{with $h.Reaction.Note}}: {{.}}{{end}}</span>{{end}}</span>
+  <details class="head-menu finding-menu">
+    <summary class="button">{{$p.L.T "anomaly.react"}}</summary>
+    <div class="head-panel">
+      {{if $p.User.IsAdmin}}
+      {{if $handled}}
+      <form method="post" action="/anomalies/reactions/{{$h.Reaction.ID}}/delete">{{template "csrf" $p}}
+        <input type="hidden" name="return_to" value="/">
+        <button>{{if eq $h.Reaction.Kind "mute"}}{{$p.L.T "anomaly.unmute"}}{{else}}{{$p.L.T "anomaly.unack"}}{{end}}</button>
+      </form>
+      {{else}}
+      <form method="post" action="/anomalies/reactions" class="reaction">{{template "csrf" $p}}
+        <input type="hidden" name="return_to" value="/"><input type="hidden" name="indicator" value="{{$h.Indicator}}">
+        <input type="hidden" name="address" value="{{$h.Address}}"><input type="hidden" name="kind" value="ack">
+        <strong>{{$p.L.T "anomaly.ack"}}</strong><span class="hint small">{{$p.L.T "anomaly.ack_hint"}}</span>
+        <span class="reaction-fields"><input type="text" name="note" maxlength="200" aria-label="{{$p.L.T "ignored.note"}}" placeholder="{{$p.L.T "ignored.note"}}">
+          <button class="primary">{{$p.L.T "anomaly.ack"}}</button></span>
+      </form>
+      <form method="post" action="/anomalies/reactions" class="reaction">{{template "csrf" $p}}
+        <input type="hidden" name="return_to" value="/"><input type="hidden" name="indicator" value="{{$h.Indicator}}">
+        <input type="hidden" name="address" value="{{$h.Address}}"><input type="hidden" name="kind" value="mute">
+        <strong>{{$p.L.T "anomaly.mute"}}</strong><span class="hint small">{{$p.L.T "anomaly.mute_hint"}}</span>
+        <span class="reaction-fields"><select name="ttl" aria-label="{{$p.L.T "rule.ttl"}}">{{range $p.Data.TTLs}}{{if ne .Value "0"}}<option value="{{.Value}}">{{duration $p.L .Duration}}</option>{{end}}{{end}}</select>
+          <button>{{$p.L.T "anomaly.mute"}}</button></span>
+      </form>
+      {{end}}
+      <form method="post" action="/anomalies/reactions" class="reaction">{{template "csrf" $p}}
+        <input type="hidden" name="return_to" value="/"><input type="hidden" name="indicator" value="{{$h.Indicator}}">
+        <input type="hidden" name="address" value="{{$h.Address}}"><input type="hidden" name="kind" value="exclude">
+        <strong>{{$p.L.T "anomaly.exclude"}}</strong><span class="hint small">{{$p.L.T "anomaly.exclude_hint"}}</span>
+        <span class="reaction-fields"><select name="ttl" aria-label="{{$p.L.T "rule.ttl"}}"><option value="0">{{$p.L.T "ttl.permanent"}}</option>{{range $p.Data.TTLs}}{{if ne .Value "0"}}<option value="{{.Value}}">{{duration $p.L .Duration}}</option>{{end}}{{end}}</select>
+          <input type="text" name="note" maxlength="200" aria-label="{{$p.L.T "ignored.note"}}" placeholder="{{$p.L.T "ignored.note"}}">
+          <button>{{$p.L.T "anomaly.exclude_action"}}</button></span>
+      </form>
+      {{end}}
+      <nav class="reaction-links" aria-label="{{$p.L.T "anomaly.investigate"}}">
+        <strong>{{$p.L.T "anomaly.investigate"}}</strong>
+        <a href="/log?client={{$h.Address}}">{{$p.L.T "anomaly.link_log"}}</a>
+        {{if $h.Blocks}}<a href="/log/open?client={{$h.Address}}">{{$p.L.T "anomaly.link_open"}}</a>{{end}}
+        {{if $h.ClientID}}<a href="/clients/{{$h.ClientID}}">{{$p.L.T "anomaly.link_host"}}</a>{{end}}
+      </nav>
+    </div>
+  </details>
+</li>
+{{end}}

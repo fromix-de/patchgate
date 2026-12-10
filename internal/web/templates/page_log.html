@@ -1,0 +1,60 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+<header class="log-head">
+  <h1>{{.L.T "nav.log"}}</h1>
+  {{if .Data.Live}}
+  <span class="log-live">
+    <span class="live" data-live-indicator data-label-running="{{.L.T "log.running"}}" data-label-paused="{{.L.T "log.paused"}}" data-label-offline="{{.L.T "log.offline"}}">{{.L.T "log.running"}}</span>
+    <button type="button" class="small-button" data-live-pause data-label-pause="{{.L.T "log.pause"}}" data-label-resume="{{.L.T "log.resume"}}" hidden>{{.L.T "log.pause"}}</button>
+  </span>
+  {{else}}<span class="sub">{{.L.T "log.not_live"}}</span>{{end}}
+</header>
+{{template "logtabs" .}}
+<form class="log-filters" method="get" action="/log" data-autosubmit>
+  <fieldset class="seg-choice">
+    <legend class="visually-hidden">{{.L.T "log.show"}}</legend>
+    <label><input type="radio" name="show" value="all"{{if not .Data.Filter.DeniedOnly}} checked{{end}}><span>{{.L.T "log.show_all"}}</span></label>
+    <label><input type="radio" name="show" value="denied"{{if .Data.Filter.DeniedOnly}} checked{{end}}><span>{{.L.T "log.show_denied"}}</span></label>
+  </fieldset>
+  <select name="client" aria-label="{{.L.T "log.client"}}">
+    <option value="">{{.L.T "log.all_hosts"}}</option>
+    {{if and .Data.Filter.ClientIP (not .Data.FilterHostKnown)}}<option value="{{.Data.Filter.ClientIP}}" selected>{{.Data.Filter.ClientIP}}</option>{{end}}
+    {{range .Data.Hosts}}<option value="{{.Address}}"{{if eq .Address $.Data.Filter.ClientIP}} selected{{end}}>{{.DisplayName}}{{if ne .DisplayName .Address}} ({{.Address}}){{end}}</option>{{end}}
+  </select>
+  <input type="search" name="q" value="{{.Data.Filter.Search}}" maxlength="200" aria-label="{{.L.T "log.search"}}" placeholder="{{.L.T "log.search_placeholder"}}">
+  <button>{{.L.T "action.filter"}}</button>
+</form>
+
+<div class="table-wrap">
+<table class="log stream">
+  <thead>
+    <tr><th><span class="visually-hidden">{{.L.T "log.result"}}</span></th><th>{{.L.T "log.time"}}</th><th>{{.L.T "log.client"}}</th><th>{{.L.T "log.method"}}</th><th>{{.L.T "open.destination"}}</th><th>{{.L.T "log.tls"}}</th><th>{{.L.T "log.result"}}</th><th><span class="visually-hidden">{{.L.T "log.approve"}}</span></th></tr>
+  </thead>
+  <tbody{{if .Data.Live}} data-live="/events?{{.Data.FilterQuery}}" data-max-rows="{{.Data.MaxRows}}"{{end}}>
+    {{$prev := ""}}
+    {{range .Data.Rows}}{{$m := minute .Time}}{{if ne $m $prev}}<tr class="minute" data-minute="{{$m}}"><td colspan="8"><span>{{$m}}</span></td></tr>{{end}}{{$prev = $m}}{{template "logrow" (rowctx $ .)}}{{end}}
+  </tbody>
+</table>
+</div>
+{{if not .Data.Rows}}<p class="empty">{{.L.T "log.empty"}}</p>{{end}}
+{{if .Data.NextBefore}}<p><a href="/log?{{.Data.FilterQuery}}&amp;before={{.Data.NextBefore}}">{{.L.T "action.older"}}</a></p>{{end}}
+{{end}}
+
+{{define "logrow"}}
+{{$parts := .Row.URLParts}}
+<tr class="{{if .Row.Denied}}denied{{else}}allowed{{end}}" data-minute="{{minute .Row.Time}}">
+  <td class="rail"><span class="visually-hidden">{{if .Row.Denied}}{{.Page.L.T "log.denied"}}{{else}}{{.Page.L.T "log.allowed"}}{{end}}</span></td>
+  <td class="mono nowrap sub clock" title="{{datetime .Row.Time}}">{{clock .Row.Time}}</td>
+  <td class="who">{{if .Row.ClientID}}<a href="/clients/{{.Row.ClientID}}">{{.Row.ClientName}}</a>{{else}}<span class="mono">{{.Row.ClientName}}</span>{{end}}{{if ne .Row.ClientName .Row.ClientIP}} <span class="sub mono">{{.Row.ClientIP}}</span>{{end}}</td>
+  <td class="mono sub">{{.Row.Method}}</td>
+  <td class="what"><span class="mono url">{{$parts.Before}}{{with $parts.Host}}<strong>{{.}}</strong>{{end}}{{$parts.After}}</span></td>
+  <td class="tls">{{with .Row.TLSHandling}}<span class="badge tls-{{.}}" title="{{$.Page.L.T (printf "tls.mode.%s" .)}}">{{$.Page.L.T (printf "tls.short.%s" .)}}</span>{{end}}{{if .Row.ProtocolError}} <span class="badge deny">{{.Page.L.T "tls.protocol_error"}}</span>{{end}}</td>
+  <td class="result"><span class="verdict">{{if .Row.Denied}}{{.Page.L.T "log.denied"}}{{else}}{{.Page.L.T "log.allowed"}}{{end}}</span><span class="mono sub code">{{.Row.ResultCode}}/{{.Row.HTTPStatus}}</span></td>
+  <td class="actions">
+  {{if and .Row.Approvable .Page.User.IsAdmin}}
+    <a class="button primary" href="/approve/{{.Row.ID}}?return_to={{.Row.ReturnTo}}">{{.Page.L.T "action.approve"}}</a>
+    <a class="button" href="/approve/{{.Row.ID}}?decision=ignore&return_to={{.Row.ReturnTo}}">{{.Page.L.T "action.ignore"}}</a>
+  {{else if not .Row.Denied}}<span class="sub num">{{count .Page.L .Row.ElapsedMS}} ms</span>{{end}}
+  </td>
+</tr>
+{{end}}

@@ -1,0 +1,19 @@
+{{define "content"}}
+{{if .Data.Entries}}
+<table>
+  <thead><tr><th>{{.L.T "log.time"}}</th><th>{{.L.T "user.username"}}</th><th>{{.L.T "audit.remote"}}</th><th>{{.L.T "audit.action"}}</th><th>{{.L.T "audit.details"}}</th></tr></thead>
+  <tbody>
+  {{range .Data.Entries}}
+    <tr>
+      <td class="mono nowrap">{{datetime .Time}}</td>
+      <td>{{.Username}}</td>
+      <td class="mono">{{.RemoteAddr}}</td>
+      <td class="mono">{{.Action}}</td>
+      <td class="mono">{{.Details}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="empty">{{.L.T "audit.empty"}}</p>{{end}}
+{{if .Data.NextBefore}}<p><a href="/audit?before={{.Data.NextBefore}}">{{.L.T "action.older"}}</a></p>{{end}}
+{{end}}

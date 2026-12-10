@@ -1,0 +1,134 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+{{$preset := $d.Preset}}
+{{$back := .Path}}
+<nav class="crumbs" aria-label="{{.L.T "access.crumbs"}}"><a href="/presets">{{.L.T "nav.presets"}}</a> › <span>{{$preset.Name}}</span></nav>
+<div class="host-layout">
+  <aside class="host-card">
+    <section class="host-id">
+      <h1>{{$preset.Name}}</h1>
+      {{with $preset.Description}}<span class="sub">{{.}}</span>{{end}}
+      <span class="sub small">{{.L.T "preset.changed_at" (datetime $preset.UpdatedAt)}}</span>
+      {{if .User.IsAdmin}}
+      <div class="host-links">
+        <details class="host-rename">
+          <summary>{{.L.T "preset.edit"}}</summary>
+          <form class="stack" method="post" action="/presets/{{$preset.ID}}">{{template "csrf" .}}
+            <label>{{.L.T "field.name"}} <input type="text" name="name" value="{{$preset.Name}}" required maxlength="64"></label>
+            <label>{{.L.T "field.description"}} <input type="text" name="description" value="{{$preset.Description}}" maxlength="500"></label>
+            <div class="buttons"><button>{{.L.T "action.save"}}</button></div>
+          </form>
+        </details>
+      </div>
+      {{end}}
+    </section>
+
+    <section>
+      <h2>{{.L.T "preset.used_by"}}</h2>
+      {{if $d.Uses}}
+      <div class="chip-row">
+        {{range $d.Uses}}
+        {{if .Target.IsGroup}}
+        <span class="chip tag group removable"><a href="/groups/{{.Target.GroupID}}">{{.Target.Name}}</a> <span class="count">{{.Members}}</span>{{if $.User.IsAdmin}}
+          <form method="post" action="/groups/{{.Target.GroupID}}/presets/toggle">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="{{$back}}"><input type="hidden" name="preset_id" value="{{$preset.ID}}"><input type="hidden" name="assign" value="0">
+            <button class="chip-x" aria-label="{{$.L.T "preset.unassign" .Target.Name}}" title="{{$.L.T "preset.unassign" .Target.Name}}">×</button>
+          </form>{{end}}</span>
+        {{else}}
+        <span class="chip tag removable"><span class="sub">{{$.L.T "preset.host"}}</span> <a href="/clients/{{.Target.ClientID}}">{{.Target.Name}}</a>{{if $.User.IsAdmin}}
+          <form method="post" action="/clients/{{.Target.ClientID}}/presets/toggle">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="{{$back}}"><input type="hidden" name="preset_id" value="{{$preset.ID}}"><input type="hidden" name="assign" value="0">
+            <button class="chip-x" aria-label="{{$.L.T "preset.unassign" .Target.Name}}" title="{{$.L.T "preset.unassign" .Target.Name}}">×</button>
+          </form>{{end}}</span>
+        {{end}}
+        {{end}}
+      </div>
+      {{else}}<span class="sub small">{{.L.T "preset.unassigned_hint"}}</span>{{end}}
+      {{if and .User.IsAdmin (or $d.Groups $d.Clients)}}
+      <form class="side-add" method="post" action="/presets/{{$preset.ID}}/assign">{{template "csrf" .}}
+        <input type="hidden" name="assign" value="1">
+        <select name="target" aria-label="{{.L.T "preset.assign_to"}}">
+          {{with $d.Groups}}<optgroup label="{{$.L.T "nav.groups"}}">{{range .}}<option value="group:{{.ID}}">{{.Name}}</option>{{end}}</optgroup>{{end}}
+          {{with $d.Clients}}<optgroup label="{{$.L.T "nav.clients"}}">{{range .}}<option value="client:{{.ID}}">{{.DisplayName}}{{if ne .DisplayName .Address}} ({{.Address}}){{end}}</option>{{end}}</optgroup>{{end}}
+        </select>
+        <button>{{.L.T "access.assign"}}</button>
+      </form>
+      {{end}}
+    </section>
+
+    <section>
+      <h2>{{.L.T "tls.title"}}</h2>
+      <form class="tls-form" method="post" action="/presets/{{$preset.ID}}/tls">{{template "csrf" .}}
+        <fieldset class="seg-choice">
+          <legend class="visually-hidden">{{.L.T "tls.preset_mode_legend"}}</legend>
+          {{range $d.TLSModes}}
+          <label><input type="radio" name="mode" value="{{.}}"{{if eq . $preset.TLSMode}} checked{{end}}{{if not $.User.IsAdmin}} disabled{{end}}><span>{{$.L.T (printf "tls.preset_mode.%s" .)}}</span></label>
+          {{end}}
+        </fieldset>
+        {{if .User.IsAdmin}}<button>{{.L.T "action.save"}}</button>{{end}}
+      </form>
+      <p class="hint small">{{.L.T "tls.preset_mode_hint"}}</p>
+      {{if not .TLS}}<p class="hint small">{{.L.T "tls.disabled_hint"}} <a href="/tls">{{.L.T "cert.to_tls"}}</a></p>{{end}}
+    </section>
+
+    {{if .User.IsAdmin}}
+    <section>
+      <form method="post" action="/presets/{{$preset.ID}}/delete" data-confirm="{{.L.T "confirm.delete_preset"}}">{{template "csrf" .}}
+        <button class="danger wide">{{.L.T "preset.delete"}}</button>
+      </form>
+    </section>
+    {{end}}
+  </aside>
+
+  <div class="host-main">
+    <section class="host-verdict" aria-labelledby="verdict-heading">
+      <h2 id="verdict-heading">{{if eq $preset.RuleCount 0}}{{.L.T "preset.verdict_none"}}{{else if eq $preset.RuleCount 1}}{{.L.T "preset.verdict_one"}}{{else}}{{.L.T "preset.verdict" $preset.RuleCount}}{{end}}
+        {{if eq $d.Hosts 0}}{{.L.T "preset.reach_none"}}{{else if eq $d.Hosts 1}}{{.L.T "preset.reach_one"}}{{else}}{{.L.T "preset.reach" $d.Hosts}}{{end}}</h2>
+      <p class="sub">
+        {{if not .TLS}}{{.L.T "summary.tls_disabled"}}
+        {{else if $preset.ForceBump}}<strong class="tls-text">{{.L.T "preset.tls_bump"}}</strong> {{.L.T "preset.tls_bump_rest"}}
+        {{else if $preset.NoBump}}{{.L.T "preset.tls_splice"}}
+        {{else}}{{.L.T "preset.tls_inherit"}}{{end}}
+      </p>
+    </section>
+
+    <section class="card host-block" aria-labelledby="entries-heading">
+      <div class="card-head">
+        <h2 id="entries-heading">{{.L.T "preset.rules"}} <span class="count">{{len $d.Rules}}</span></h2>
+        {{if .User.IsAdmin}}
+        <details class="host-add">
+          <summary class="button primary">{{.L.T "preset.add_entry"}}</summary>
+          <form class="inline" method="post" action="/presets/{{$preset.ID}}/rules">{{template "csrf" .}}
+            {{template "kindselect" .}}
+            <label>{{.L.T "rule.value"}} <input type="text" name="value" required maxlength="2048"></label>
+            <label>{{.L.T "preset.note"}} <input type="text" name="note" maxlength="200"></label>
+            <button class="primary">{{.L.T "action.add"}}</button>
+          </form>
+        </details>
+        {{end}}
+      </div>
+      {{if $d.Rules}}
+      <div class="table-wrap">
+      <table class="host-rules">
+        <thead><tr><th>{{.L.T "preset.entry"}}</th><th>{{.L.T "rule.kind"}}</th><th><span class="visually-hidden">{{.L.T "rule.actions"}}</span></th></tr></thead>
+        <tbody>
+        {{range $d.Rules}}
+          <tr>
+            <td><span class="mono">{{.Value}}</span>{{with .Note}}<div class="sub small">{{.}}</div>{{end}}</td>
+            <td class="sub small nowrap">{{$.L.T (printf "kind.%s" .Kind)}}</td>
+            <td class="actions">{{if $.User.IsAdmin}}
+              <form method="post" action="/presets/{{$preset.ID}}/rules/{{.ID}}/delete" data-confirm="{{$.L.T "confirm.revoke"}}">{{template "csrf" $}}
+                <button class="chip-x" aria-label="{{$.L.T "preset.remove_entry" .Value}}" title="{{$.L.T "action.remove"}}">×</button>
+              </form>{{end}}
+            </td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+      </div>
+      {{else}}<p class="empty">{{.L.T "rule.none"}}</p>{{end}}
+    </section>
+  </div>
+</div>
+{{end}}

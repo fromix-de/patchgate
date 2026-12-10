@@ -1,0 +1,28 @@
+{{define "content"}}
+{{template "logtabs" .}}
+<p class="hint">{{.L.T "ignored.intro"}}</p>
+{{if .Data.Rows}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>{{.L.T "ignored.destination"}}</th><th>{{.L.T "ignored.scope"}}</th><th>{{.L.T "ignored.note"}}</th><th class="num">{{.L.T "ignored.hits" .Data.Days}}</th><th>{{.L.T "ignored.created"}}</th><th></th></tr></thead>
+  <tbody>
+  {{range .Data.Rows}}
+    <tr>
+      <td><span class="mono">{{.Value}}</span> <span class="sub">{{$.L.T (printf "kind.%s" .Kind)}}</span></td>
+      <td>{{if .AllHosts}}{{$.L.T "ignored.all_hosts"}}{{else if .Target.GroupID}}<a href="/groups/{{.Target.GroupID}}">{{$.L.T "source.group" .Target.Name}}</a>{{else}}<a href="/clients/{{.Target.ClientID}}">{{.Target.Name}}</a>{{end}}</td>
+      <td>{{.Note}}</td>
+      <td class="num">{{count $.L .Hits}}</td>
+      <td class="nowrap">{{datetime .CreatedAt}} · {{.CreatedBy}}</td>
+      <td class="actions">{{if $.User.IsAdmin}}
+        <form method="post" action="/ignored/{{.ID}}/delete" data-confirm="{{$.L.T "confirm.unignore"}}">{{template "csrf" $}}
+          <input type="hidden" name="return_to" value="/ignored">
+          <button>{{$.L.T "action.unignore"}}</button>
+        </form>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="empty">{{.L.T "ignored.none"}}</p>{{end}}
+{{end}}

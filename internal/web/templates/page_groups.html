@@ -1,0 +1,122 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head">
+  <div>
+    <h1>{{.L.T "nav.groups"}}</h1>
+    <p class="hint">{{.L.T "groups.intro"}}</p>
+  </div>
+  {{if .User.IsAdmin}}
+  <details class="add-panel" id="add">
+    <summary class="button primary">{{.L.T "group.add"}}</summary>
+    <form class="inline card" method="post" action="/groups">{{template "csrf" .}}
+      <label>{{.L.T "field.name"}} <input type="text" name="name" required maxlength="64"></label>
+      <label>{{.L.T "field.description"}} <input type="text" name="description" maxlength="500"></label>
+      <button class="primary">{{.L.T "action.add"}}</button>
+    </form>
+  </details>
+  {{end}}
+</header>
+
+<form class="filters" method="get" action="/groups" role="search">
+  <label>{{.L.T "access.search"}} <input type="search" name="q" value="{{$d.Filter.Search}}" maxlength="100" placeholder="{{.L.T "groups.search"}}"></label>
+  <label>{{.L.T "groups.filter_list"}}
+    <select name="list">
+      <option value="">{{.L.T "hosts.all"}}</option>
+      <option value="none"{{if eq $d.Filter.List "none"}} selected{{end}}>{{.L.T "groups.without_list" $d.WithoutList}}</option>
+      {{range $d.Presets}}{{$id := printf "%d" .ID}}<option value="{{$id}}"{{if eq $d.Filter.List $id}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </label>
+  <label>{{.L.T "tls.title"}}
+    <select name="tls">
+      <option value="">{{.L.T "hosts.all"}}</option>
+      {{range $d.TLSFilters}}<option value="{{.}}"{{if eq $d.Filter.TLS .}} selected{{end}}>{{$.L.T (printf "hosts.tls_filter.%s" .)}}</option>{{end}}
+    </select>
+  </label>
+  <label class="choice"><input type="checkbox" name="exceptions" value="1"{{if $d.Filter.Exceptions}} checked{{end}}> {{.L.T "hosts.only_exceptions"}}</label>
+  <button>{{.L.T "hosts.apply"}}</button>
+  {{if $d.Filtered}}<a class="button" href="/groups">{{.L.T "hosts.reset"}}</a>{{end}}
+  <span class="filters-info">{{.L.T "groups.summary" $d.Total $d.WithoutList}}</span>
+</form>
+
+{{$ungrouped := and $d.UngroupedN (not $d.Filtered)}}
+<div class="card flush table-wrap">
+{{if or $d.Rows $ungrouped}}
+<table class="hosts groups">
+  <thead><tr>
+    {{if .User.IsAdmin}}<th class="select"><label class="hit"><input type="checkbox" form="groups-bulk" data-select-all="group" aria-label="{{.L.T "hosts.select_all"}}"></label></th>{{end}}
+    <th>{{.L.T "group.title"}}</th>
+    <th>{{.L.T "tab.members"}}</th>
+    <th>{{.L.T "nav.presets"}}</th>
+    <th class="num">{{.L.T "groups.exceptions"}}</th>
+    <th>{{.L.T "tls.title"}}</th>
+  </tr></thead>
+  <tbody>
+  {{range $d.Rows}}
+    <tr>
+      {{if $.User.IsAdmin}}<td class="select"><label class="hit"><input type="checkbox" form="groups-bulk" name="group" value="{{.Group.ID}}" aria-label="{{$.L.T "hosts.select" .Group.Name}}"></label></td>{{end}}
+      <td>
+        <a class="host-name" href="/groups/{{.Group.ID}}">{{.Group.Name}}</a>
+        {{with .Group.Description}}<div class="sub">{{.}}</div>{{end}}
+      </td>
+      <td>
+        <span>{{if eq .Group.MemberCount 1}}{{$.L.T "group.member_count_one"}}{{else}}{{$.L.T "group.member_count" .Group.MemberCount}}{{end}}</span>
+        {{if .Members}}<div class="sub mono">{{range $i, $m := .Members}}{{if $i}}, {{end}}{{$m}}{{end}}{{if .More}} +{{.More}}{{end}}</div>{{end}}
+      </td>
+      <td>
+        <span class="chip-row">{{$row := .}}{{range .Presets}}{{if $.User.IsAdmin}}<span class="chip tag list removable"><a href="/presets/{{.ID}}">{{.Name}}</a>
+          <form method="post" action="/groups/{{$row.Group.ID}}/presets/toggle">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="{{$d.ReturnTo}}"><input type="hidden" name="preset_id" value="{{.ID}}"><input type="hidden" name="assign" value="0">
+            <button class="chip-x" aria-label="{{$.L.T "group.remove_list" .Name}}" title="{{$.L.T "group.remove_list" .Name}}">×</button>
+          </form></span>{{else}}<a class="chip tag list" href="/presets/{{.ID}}">{{.Name}}</a>{{end}}{{else}}<span class="sub">{{$.L.T "groups.no_lists"}}</span>{{end}}</span>
+        {{if and $.User.IsAdmin .Available}}
+        <details class="list-add">
+          <summary class="chip add">{{$.L.T "groups.add_list"}}</summary>
+          <form class="inline" method="post" action="/groups/{{.Group.ID}}/presets/toggle">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="{{$d.ReturnTo}}">
+            <input type="hidden" name="assign" value="1">
+            <select name="preset_id" aria-label="{{$.L.T "groups.add_list_label" .Group.Name}}">{{range .Available}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+            <button class="primary">{{$.L.T "groups.add_list_submit"}}</button>
+          </form>
+        </details>
+        {{end}}
+      </td>
+      <td class="num">{{if .Exceptions}}<span class="chip exception">{{.Exceptions}}</span>{{else}}<span class="sub">0</span>{{end}}</td>
+      <td>{{if .Group.TLSBump}}<span class="chip tls">{{$.L.T "tls.state.bump"}}</span>{{else}}<span class="sub">{{$.L.T "tls.state.splice"}}</span>{{end}}</td>
+    </tr>
+  {{end}}
+  {{if $ungrouped}}
+    <tr class="ungrouped">
+      {{if .User.IsAdmin}}<td class="select"></td>{{end}}
+      <td>
+        <span class="chip warn">{{.L.T "group.without"}}</span>
+        <div class="sub">{{.L.T "groups.ungrouped_hint"}}</div>
+      </td>
+      <td>
+        <span>{{if eq $d.UngroupedN 1}}{{.L.T "group.member_count_one"}}{{else}}{{.L.T "group.member_count" $d.UngroupedN}}{{end}}</span>
+        <div class="sub mono">{{range $i, $m := $d.Ungrouped}}{{if $i}}, {{end}}{{$m}}{{end}}{{if $d.MoreUngroup}} +{{$d.MoreUngroup}}{{end}}</div>
+      </td>
+      <td colspan="3"><a class="button" href="/clients?group=none">{{.L.T "groups.assign"}}</a></td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="empty pad">{{if $d.Filtered}}{{.L.T "access.no_results"}}{{else}}{{.L.T "group.none"}}{{end}}</p>{{end}}
+</div>
+
+<form class="card bulk-bar" id="groups-bulk" method="post" action="/groups/bulk">{{template "csrf" .}}
+  <input type="hidden" name="return_to" value="{{$d.ReturnTo}}">
+  {{if and .User.IsAdmin $d.Presets $d.Rows}}
+  <span class="sub">{{.L.T "groups.bulk_label"}}</span>
+  <select name="preset_id" aria-label="{{.L.T "groups.bulk_list"}}">
+    {{range $d.Presets}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+  </select>
+  <button name="action" value="add">{{.L.T "groups.bulk_add"}}</button>
+  <button name="action" value="remove">{{.L.T "groups.bulk_remove"}}</button>
+  {{end}}
+  <span class="spacer"></span>
+  {{with $d.Pager}}{{if .Matching}}<span class="sub">{{$.L.T "hosts.range" .First .Last .Matching}}</span>{{end}}{{end}}
+  {{with $d.PrevLink}}<a class="button" href="{{.}}">{{$.L.T "hosts.prev"}}</a>{{end}}
+  {{with $d.NextLink}}<a class="button" href="{{.}}">{{$.L.T "hosts.next"}}</a>{{end}}
+</form>
+{{end}}

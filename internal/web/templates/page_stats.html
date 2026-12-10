@@ -1,0 +1,140 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head" data-stats-part="head">
+  <div>
+    <h1>{{.L.T "nav.stats"}}</h1>
+    <p class="hint">{{.L.T "dashboard.period" (datetime $d.Range.From) (datetime $d.Range.To)}} · {{.L.T "dashboard.retention_hint" $d.RetentionDays}}</p>
+  </div>
+  <div class="range-bar">
+    <nav class="range-choices" aria-label="{{.L.T "dashboard.range"}}">
+      {{range $d.Ranges}}<a href="/stats?range={{.Hours}}"{{if .Active}} class="active" aria-current="true"{{end}}>{{.Label}}</a>{{end}}
+    </nav>
+    <form class="filters" method="get" action="/stats">
+      <label>{{.L.T "dashboard.from"}} <input type="date" name="from" value="{{$d.Range.FromDate}}" max="{{$d.Today}}" required></label>
+      <label>{{.L.T "dashboard.to"}} <input type="date" name="to" value="{{$d.Range.ToDate}}" max="{{$d.Today}}" required></label>
+      <button{{if not $d.Range.Hours}} class="primary"{{end}}>{{.L.T "dashboard.apply"}}</button>
+    </form>
+  </div>
+  {{if $d.InvalidRange}}<div class="flash error" role="alert">{{.L.T "dashboard.invalid_range" $d.RetentionDays}}</div>{{end}}
+</header>
+
+<section class="card stats-main" aria-labelledby="timeline-heading">
+  <div class="kpi-band" data-stats-part="kpis">
+    <div class="kpi">
+      <span class="kpi-label">{{.L.T "dashboard.requests"}}</span>
+      <span class="kpi-value">{{count .L $d.Totals.Requests}}</span>
+    </div>
+    <div class="kpi kpi-denied">
+      <span class="kpi-label">{{.L.T "dashboard.denied"}}</span>
+      <span class="kpi-value">{{count .L $d.Totals.Denied}}</span>
+      <span class="sub">{{.L.T "dashboard.denied_share" (percent .L $d.DeniedPercent)}}</span>
+    </div>
+    <a class="kpi" href="/clients">
+      <span class="kpi-label">{{.L.T "dashboard.clients"}}</span>
+      <span class="kpi-value">{{count .L $d.Totals.Clients}}</span>
+    </a>
+    <div class="kpi">
+      <span class="kpi-label">{{.L.T "dashboard.hosts"}}</span>
+      <span class="kpi-value">{{count .L $d.Totals.Hosts}}</span>
+    </div>
+    <a class="kpi" href="/rules">
+      <span class="kpi-label">{{.L.T "dashboard.rules"}}</span>
+      <span class="kpi-value">{{count .L $d.ActiveRules}}</span>
+      <span class="sub">{{.L.T "dashboard.expiring" $d.ExpiringRules}}</span>
+    </a>
+  </div>
+
+  <div class="timeline-head">
+    <h2 id="timeline-heading">{{.L.T "dashboard.timeline"}} <span class="sub" data-timeline-unit>{{if $d.Daily}}{{.L.T "dashboard.per_day"}}{{else}}{{.L.T "dashboard.per_hour"}}{{end}}</span></h2>
+    <div class="timeline-tools" data-timeline-tools hidden>
+      <span class="sub">{{.L.T "dashboard.timeline_controls"}}</span>
+      <button type="button" class="icon-button" data-zoom="in" aria-label="{{.L.T "dashboard.zoom_in"}}" title="{{.L.T "dashboard.zoom_in"}}">+</button>
+      <button type="button" class="icon-button" data-zoom="out" aria-label="{{.L.T "dashboard.zoom_out"}}" title="{{.L.T "dashboard.zoom_out"}}">−</button>
+    </div>
+  </div>
+  <p class="flash error" role="alert" data-timeline-error hidden></p>
+  <div class="timeline" data-timeline data-series-url="/stats/series"
+       data-from="{{$d.Range.From.Unix}}" data-to="{{$d.Range.To.Unix}}"
+       data-label-allowed="{{.L.T "dashboard.allowed"}}" data-label-denied="{{.L.T "dashboard.denied"}}"
+       data-label-hour="{{.L.T "dashboard.per_hour"}}" data-label-day="{{.L.T "dashboard.per_day"}}"
+       data-label-failed="{{.L.T "dashboard.series_failed"}}" data-label-update-failed="{{.L.T "dashboard.update_failed"}}"
+       data-label-chart="{{.L.T "dashboard.timeline_label"}}" data-label-overview="{{.L.T "dashboard.overview_label"}}">
+    {{if $d.Totals.Requests}}
+    {{template "series" (seriesctx . $d.Allowed "c1" "dashboard.allowed")}}
+    {{template "series" (seriesctx . $d.Denied "c2" "dashboard.denied")}}
+    <p class="sub">{{.L.T "dashboard.timeline_hint"}}</p>
+    {{else}}<p class="empty">{{.L.T "dashboard.empty"}}</p>{{end}}
+  </div>
+</section>
+
+<section class="card" data-stats-part="shares">
+  <h2>{{.L.T "dashboard.composition"}}</h2>
+  <div class="share-rows">
+    {{range $d.Shares}}
+    <div class="share-row">
+      <div class="share-head"><strong>{{$.L.T .TitleKey}}</strong><span class="sub">{{$.L.T .SubKey}}</span></div>
+      {{if .Parts}}
+      <div class="share-body">
+        <svg class="share-bar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{$.L.T .TitleKey}}">
+          {{range .Parts}}<rect class="{{.Class}}" x="{{svgnum .X}}" y="0" width="{{svgnum .Width}}" height="10"><title>{{if .Mono}}{{.Label}}{{else}}{{$.L.T .Label}}{{end}}: {{count $.L .Value}} ({{percent $.L .Percent}} %)</title></rect>{{end}}
+        </svg>
+        <ul class="share-legend">
+          {{range .Parts}}<li><span class="swatch {{.Class}}" aria-hidden="true"></span><span class="share-name{{if .Mono}} mono{{end}}">{{if .Mono}}{{.Label}}{{else}}{{$.L.T .Label}}{{end}}</span> <span class="num">{{percent $.L .Percent}} %</span> <span class="num sub">({{count $.L .Value}})</span></li>{{end}}
+        </ul>
+      </div>
+      {{else}}<p class="empty">{{$.L.T "dashboard.empty"}}</p>{{end}}
+    </div>
+    {{end}}
+  </div>
+</section>
+
+<div class="dash-grid" data-stats-part="lists">
+  {{range $d.Lists}}{{template "toplist" (listctx $ .)}}{{end}}
+</div>
+{{end}}
+
+{{define "series"}}
+<div class="series{{if eq .Class "c2"}} flip{{end}}">
+  <div class="series-ticks mono" aria-hidden="true">{{range .Chart.Ticks}}<span>{{count $.Page.L .}}</span>{{end}}</div>
+  <div class="series-plot">
+    <svg class="series-chart" viewBox="0 0 {{svgnum .Chart.Width}} {{svgnum .Chart.Height}}" preserveAspectRatio="none" role="img" aria-label="{{.Page.L.T .LabelKey}}">
+      {{range .Chart.GridY}}<line class="grid" x1="0" x2="{{svgnum $.Chart.Width}}" y1="{{svgnum .}}" y2="{{svgnum .}}"></line>{{end}}
+      {{range .Chart.Bars}}<g><title>{{.Label}}: {{count $.Page.L .Value}}</title><rect class="hit" x="{{svgnum .X}}" y="0" width="{{svgnum .Width}}" height="{{svgnum $.Chart.Height}}"></rect>{{if .Height}}<rect class="{{$.Class}}" x="{{svgnum .X}}" y="{{svgnum .Y}}" width="{{svgnum .Width}}" height="{{svgnum .Height}}"></rect>{{end}}</g>{{end}}
+    </svg>
+    {{if ne .Class "c2"}}<div class="axis mono">{{range .Chart.XLabels}}<span>{{.}}</span>{{end}}</div>{{end}}
+  </div>
+  <span class="series-label"><span class="swatch {{.Class}}" aria-hidden="true"></span>{{.Page.L.T .LabelKey}}</span>
+</div>
+{{end}}
+
+{{define "toplist"}}
+<section class="card">
+  <div class="card-head">
+    <h2>{{.Page.L.T .List.TitleKey}}</h2>
+    {{if .List.ShowDeny}}<span class="legend"><span class="swatch c1"></span>{{.Page.L.T "dashboard.allowed"}} <span class="swatch c2"></span>{{.Page.L.T "dashboard.denied"}}</span>{{end}}
+  </div>
+  {{if .List.Rows}}
+  <table class="toplist">
+    <colgroup><col class="name"><col class="bar"><col class="count">{{if .List.ShowDeny}}<col class="count">{{end}}<col class="share"></colgroup>
+    <thead><tr>
+      <th scope="col">{{.Page.L.T .List.ColumnKey}}</th><th scope="col"><span class="visually-hidden">{{.Page.L.T "dashboard.col_bar"}}</span></th>
+      <th scope="col" class="num">{{.Page.L.T .List.ValueKey}}</th>
+      {{if .List.ShowDeny}}<th scope="col" class="num">{{.Page.L.T "dashboard.col_denied"}}</th>{{end}}
+      <th scope="col" class="num">{{.Page.L.T "dashboard.col_share"}}</th>
+    </tr></thead>
+    <tbody>
+    {{range .List.Rows}}
+    <tr>
+      <td class="toplist-name">{{if .Link}}<a href="{{.Link}}">{{.Name}}</a>{{else}}<span class="mono">{{.Name}}</span>{{end}}{{if .Sub}} <span class="sub mono">{{.Sub}}</span>{{end}}</td>
+      <td><svg class="ranked-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">{{if $.List.ShowDeny}}{{if .AllowedWidth}}<rect class="c1" x="0" y="0" width="{{svgnum .AllowedWidth}}" height="10"></rect>{{end}}{{if .DeniedWidth}}<rect class="c2" x="{{svgnum .AllowedWidth}}" y="0" width="{{svgnum .DeniedWidth}}" height="10"></rect>{{end}}{{else}}<rect class="c2" x="0" y="0" width="{{svgnum .BarWidth}}" height="10"></rect>{{end}}</svg></td>
+      <td class="num">{{count $.Page.L .Value}}</td>
+      {{if $.List.ShowDeny}}<td class="num{{if .Denied}} deny-text{{else}} sub{{end}}">{{if .Denied}}{{count $.Page.L .Denied}}{{else}}–{{end}}</td>{{end}}
+      <td class="num sub">{{percent $.Page.L .Percent}} %</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">{{.Page.L.T "dashboard.empty"}}</p>{{end}}
+</section>
+{{end}}

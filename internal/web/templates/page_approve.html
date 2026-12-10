@@ -1,0 +1,114 @@
+{{define "content"}}
+{{$entry := .Data.Entry}}
+<section class="card request">
+  <div class="request-head">
+    <span class="request-dest mono">{{$entry.URL}}</span>
+    <span>{{if $entry.Denied}}<span class="badge warn">{{.L.T "log.denied"}}</span>{{else}}<span class="badge ok">{{.L.T "log.allowed"}}</span>{{end}}
+      {{with $entry.TLSHandling}}<span class="badge{{if eq . "bump"}} tls-bump{{end}}">{{$.L.T (printf "tls.mode.%s" .)}}</span>{{end}}</span>
+  </div>
+  <dl class="request-props">
+    <div><dt>{{.L.T "log.time"}}</dt><dd>{{datetime $entry.Time}}</dd></div>
+    <div><dt>{{.L.T "log.client"}}</dt><dd><span class="mono">{{$entry.ClientIP}}</span>{{if .Data.HasClient}} <a href="/clients/{{.Data.Client.ID}}">{{.Data.Client.DisplayName}}</a>{{end}}
+      <span class="sub">{{if .Data.Groups}}{{range $i, $g := .Data.Groups}}{{if $i}}, {{end}}{{$g.Name}}{{end}}{{else}}<span class="badge warn">{{.L.T "group.without"}}</span>{{end}}</span></dd></div>
+    <div><dt>{{.L.T "log.method"}}</dt><dd class="mono">{{$entry.Method}}</dd></div>
+    <div><dt>{{.L.T "log.result"}}</dt><dd class="mono">{{$entry.ResultCode}}/{{$entry.HTTPStatus}}</dd></div>
+    {{if .Data.Denied}}<div><dt>{{.L.T "approve.denied_24h"}}</dt><dd>{{count .L .Data.Denied}}</dd></div>{{end}}
+  </dl>
+</section>
+
+{{if .User.IsAdmin}}
+<form method="post" action="/approve/{{$entry.ID}}" class="card stack wide approve-form">{{template "csrf" .}}
+  <h2>{{.L.T "approve.decision"}}</h2>
+  <input type="hidden" name="return_to" value="{{.Data.ReturnTo}}">
+
+  <div class="approve-target">
+    <span class="decision-label" id="approve-target">{{.L.T "approve.target_label"}}</span>
+    <div class="seg-choice" role="radiogroup" aria-labelledby="approve-target">
+      <label title="{{.L.T "kind.domain"}}"><input type="radio" name="choice" value="domain:{{$entry.Host}}" checked><span>{{$entry.Host}}</span></label>
+      {{range .Data.Suffixes}}<label title="{{$.L.T "kind.wildcard"}}"><input type="radio" name="choice" value="wildcard:{{.}}"><span>{{.}}</span></label>{{end}}
+      {{if .Data.ExactURL}}<label title="{{.L.T "kind.url"}}"><input type="radio" name="choice" value="url:{{.Data.ExactURL}}"><span>{{.Data.ExactURL}}</span></label>{{end}}
+      {{range .Data.Prefixes}}<label title="{{$.L.T "kind.prefix"}}"><input type="radio" name="choice" value="prefix:{{.}}"><span>{{.}}</span></label>{{end}}
+    </div>
+  </div>
+  {{if and (or .Data.ExactURL .Data.Prefixes) (eq $entry.TLSHandling "bump") (not .Data.TLS)}}<p class="hint">{{.L.T "tls.disabled_hint"}}</p>{{end}}
+
+  <div class="decision">
+    <p class="decision-label">{{.L.T "approve.group_allow"}}</p>
+    <label class="opt">
+      <input type="radio" name="decision" value="list"{{if eq .Data.Decision "list"}} checked{{end}}>
+      <span class="opt-main"><strong>{{.L.T "approve.into_list_row"}}</strong><span class="sub">{{.L.T "approve.list_row_hint"}}</span></span>
+      <span class="opt-control">
+        <select name="list" aria-label="{{.L.T "approve.into_list_row"}}">
+          {{if not .Data.Default}}<option value="">{{.L.T "approve.choose_list_option"}}</option>{{end}}
+          {{if .Data.Presets}}<optgroup label="{{.L.T "approve.lists_covering"}}">
+            {{range .Data.Presets}}<option value="{{.Value}}"{{if eq .Value $.Data.Default}} selected{{end}}>{{.Name}} ({{$.L.T "approve.impact_list" .Groups .Hosts}})</option>{{end}}
+          </optgroup>{{end}}
+          {{if .Data.OtherPresets}}<optgroup label="{{.L.T "approve.lists_other"}}">
+            {{range .Data.OtherPresets}}<option value="{{.Value}}">{{.Name}} ({{$.L.T "approve.impact_list" .Groups .Hosts}})</option>{{end}}
+          </optgroup>{{end}}
+          <option value="new">{{.L.T "approve.new_list_option"}}</option>
+        </select>
+        <span class="sub">{{if .Data.Presets}}{{.L.T "approve.list_covering_hint"}}{{else}}{{.L.T "approve.no_covering_hint"}}{{end}}</span>
+      </span>
+    </label>
+    {{range .Data.Rules}}
+    <label class="opt">
+      <input type="radio" name="decision" value="{{.Value}}">
+      <span class="opt-main"><span><strong>{{if eq .Kind "group"}}{{$.L.T "approve.rule_group" .Name}}{{else}}{{$.L.T "approve.rule_host" .Name}}{{end}}</strong> <span class="badge exception">{{$.L.T "exception.badge"}}</span></span>
+        <span class="sub">{{$.L.T "approve.impact_hosts" .Hosts}}</span></span>
+      <span class="opt-control ttl-control">
+        <select name="ttl_{{.Value}}" aria-label="{{$.L.T "rule.ttl"}}">
+          {{range $.Data.TTLs}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{if eq .Value "0"}}{{$.L.T "ttl.permanent"}}{{else}}{{duration $.L .Duration}}{{end}}</option>{{end}}
+          <option value="custom">{{$.L.T "ttl.custom"}}</option>
+        </select>
+        <span class="ttl-custom">
+          <input type="number" name="custom_amount_{{.Value}}" min="1" step="1" inputmode="numeric" aria-label="{{$.L.T "ttl.custom_amount"}}">
+          <select name="custom_unit_{{.Value}}" aria-label="{{$.L.T "ttl.custom_unit"}}">
+            <option value="m">{{$.L.T "unit.minutes"}}</option>
+            <option value="h" selected>{{$.L.T "unit.hours"}}</option>
+            <option value="d">{{$.L.T "unit.days"}}</option>
+          </select>
+        </span>
+      </span>
+    </label>
+    {{end}}
+
+    <p class="decision-label">{{.L.T "approve.group_keep"}}</p>
+    <label class="opt ignore">
+      <input type="radio" name="decision" value="ignore"{{if eq .Data.Decision "ignore"}} checked{{end}}>
+      <span class="opt-main"><strong>{{.L.T "action.ignore"}}</strong><span class="sub">{{.L.T "approve.ignore_hint"}}</span>
+        {{if or .Data.ExactURL .Data.Prefixes}}<span class="sub">{{.L.T "approve.ignore_kinds"}}</span>{{end}}</span>
+      <span class="opt-control">
+        <select name="ignore_scope" aria-label="{{.L.T "ignore.scope"}}">
+          <option value="all">{{.L.T "ignored.all_hosts"}}</option>
+          {{range .Data.Groups}}<option value="group:{{.ID}}">{{$.L.T "source.group" .Name}}</option>{{end}}
+          <option value="client">{{.L.T "ignore.only_host" $entry.ClientIP}}</option>
+        </select>
+        <input type="text" name="ignore_note" maxlength="200" aria-label="{{.L.T "ignored.note"}}" placeholder="{{.L.T "ignored.note"}}">
+      </span>
+    </label>
+  </div>
+
+  <div class="buttons">
+    <button class="primary" data-label-approve="{{.L.T "action.approve"}}" data-label-ignore="{{.L.T "action.ignore"}}">{{if eq .Data.Decision "ignore"}}{{.L.T "action.ignore"}}{{else}}{{.L.T "action.approve"}}{{end}}</button>
+    <a class="button" href="{{.Data.ReturnTo}}">{{.L.T "action.cancel"}}</a>
+  </div>
+
+  <dialog class="new-list" aria-labelledby="new-list-title">
+    <h2 id="new-list-title">{{.L.T "approve.new_list"}}</h2>
+    <p class="sub">{{.L.T "approve.new_list_intro"}}</p>
+    <label>{{.L.T "approve.new_list_name"}} <input type="text" name="new_preset" maxlength="64"></label>
+    {{if .Data.Groups}}<label>{{.L.T "approve.new_assign"}}
+      <select name="new_assign">
+        {{range .Data.Groups}}<option value="group:{{.ID}}">{{$.L.T "source.group" .Name}}</option>{{end}}
+        <option value="">{{.L.T "approve.new_assign_none"}}</option>
+      </select></label>
+    <p class="sub">{{.L.T "approve.new_assign_hint"}}</p>{{end}}
+    <div class="buttons">
+      <button class="primary">{{.L.T "approve.new_list_submit"}}</button>
+      <button type="button" data-close-dialog>{{.L.T "action.cancel"}}</button>
+    </div>
+  </dialog>
+</form>
+{{end}}
+{{end}}

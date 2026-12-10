@@ -1,0 +1,476 @@
+{{define "content"}}
+{{$d := .Data}}
+{{$v := $d.Values}}
+<nav class="tabs" aria-label="{{.L.T "nav.settings"}}">
+  {{range $d.Tabs}}<a href="/settings?tab={{.}}"{{if eq . $d.Tab}} class="active" aria-current="page"{{end}}>{{$.L.T (printf "settings.tab.%s" .)}}</a>{{end}}
+</nav>
+{{with $d.Notice}}<div class="flash" role="status">{{.}}</div>{{end}}
+{{with $d.Error}}<div class="flash error" role="alert">{{$.L.T "settings.invalid"}} <span class="mono">{{.}}</span></div>{{end}}
+
+{{if eq $d.Tab "general"}}
+<form method="post" action="/settings/general" class="card settings-card">{{template "csrf" .}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.section.display"}}</th></tr>
+      <tr><th scope="row"><label for="product_footer">{{.L.T "settings.product_footer"}}</label><span class="note">{{.L.T "settings.note.product_footer"}}</span></th>
+        <td><input type="text" id="product_footer" name="product_footer" value="{{$v.Product.Footer}}" maxlength="200"></td></tr>
+      <tr><th scope="row"><label for="default_language">{{.L.T "settings.default_language"}}</label><span class="note">{{.L.T "settings.note.default_language"}}</span></th>
+        <td><select id="default_language" name="default_language">{{range $d.Languages}}<option value="{{.}}"{{if eq . $v.UI.DefaultLanguage}} selected{{end}}>{{.}}</option>{{end}}</select></td></tr>
+      <tr><th scope="row"><label for="timezone">{{.L.T "settings.timezone"}}</label><span class="note">{{.L.T "settings.note.timezone"}}</span></th>
+        <td><input type="text" id="timezone" name="timezone" value="{{$v.UI.Timezone}}" maxlength="64" placeholder="Europe/Berlin" class="mono" spellcheck="false"></td></tr>
+      <tr><th scope="row"><label for="page_size">{{.L.T "settings.page_size"}}</label><span class="note">{{.L.T "settings.note.page_size"}}</span></th>
+        <td><input type="number" id="page_size" name="page_size" value="{{$v.UI.PageSize}}" min="1" step="1" inputmode="numeric" required class="num"></td></tr>
+      <tr><th scope="row"><label for="live_rows">{{.L.T "settings.live_rows"}}</label><span class="note">{{.L.T "settings.note.live_rows"}}</span></th>
+        <td><input type="number" id="live_rows" name="live_rows" value="{{$v.UI.LiveRows}}" min="1" step="1" inputmode="numeric" required class="num"></td></tr>
+
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.section.hosts"}}</th></tr>
+      <tr><th scope="row"><label for="auto_create">{{.L.T "settings.auto_create_short"}}</label><span class="note">{{.L.T "settings.auto_create"}}</span></th>
+        <td><input type="checkbox" id="auto_create" name="auto_create" value="1"{{if $v.Clients.AutoCreate}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="dns_resolver">{{.L.T "settings.dns_resolver"}}</label><span class="note">{{.L.T "settings.note.dns_resolver"}}</span></th>
+        <td><input type="text" id="dns_resolver" name="dns_resolver" value="{{$v.DNS.Resolver}}" maxlength="64" placeholder="127.0.0.1:53" class="mono" spellcheck="false" autocomplete="off" required></td></tr>
+
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.section.users"}}</th></tr>
+      <tr><th scope="row"><label for="min_password_length">{{.L.T "settings.min_password_length"}}</label><span class="note">{{.L.T "settings.note.min_password_length"}}</span></th>
+        <td><input type="number" id="min_password_length" name="min_password_length" value="{{$v.Auth.MinPasswordLength}}" min="1" step="1" inputmode="numeric" required class="num"></td></tr>
+
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.tab.approvals"}}<span class="note">{{.L.T "settings.approvals_hint"}}</span></th></tr>
+      <tr><th scope="row"><label for="ttl_choices">{{.L.T "settings.ttl_choices"}}</label><span class="note">{{.L.T "settings.duration_hint"}}</span></th>
+        <td><input type="text" id="ttl_choices" name="ttl_choices" value="{{$d.TTLText}}" maxlength="200" class="mono" spellcheck="false"></td></tr>
+      <tr><th scope="row"><label for="default_ttl">{{.L.T "settings.default_ttl"}}</label><span class="note">{{.L.T "settings.note.default_ttl"}}</span></th>
+        <td><input type="text" id="default_ttl" name="default_ttl" value="{{$d.Default}}" maxlength="20" class="mono num" spellcheck="false" required></td></tr>
+      <tr><th scope="row"><label for="max_custom_ttl">{{.L.T "settings.max_custom_ttl"}}</label><span class="note">{{.L.T "settings.note.max_custom_ttl"}}</span></th>
+        <td><input type="text" id="max_custom_ttl" name="max_custom_ttl" value="{{$d.MaxCustom}}" maxlength="20" class="mono num" spellcheck="false" required></td></tr>
+
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.tab.retention"}}<span class="note">{{.L.T "settings.retention_hint"}}</span></th></tr>
+      <tr><th scope="row"><label for="log_days">{{.L.T "settings.log_days"}}</label><span class="note">{{.L.T "settings.note.log_days"}}</span></th>
+        <td><input type="number" id="log_days" name="log_days" value="{{$v.Retention.LogDays}}" min="1" step="1" inputmode="numeric" required class="num"></td></tr>
+      <tr><th scope="row"><label for="stats_days">{{.L.T "settings.stats_days"}}</label><span class="note">{{.L.T "settings.note.stats_days"}}</span></th>
+        <td><input type="number" id="stats_days" name="stats_days" value="{{$v.Retention.StatsDays}}" min="1" step="1" inputmode="numeric" required class="num"></td></tr>
+
+    </tbody>
+  </table>
+  {{template "savebar" .}}
+</form>
+
+{{else if eq $d.Tab "web"}}
+<form method="post" action="/settings/web" class="card settings-card">{{template "csrf" .}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.section.web"}}</th></tr>
+      <tr><th scope="row"><label for="web_listen">{{.L.T "settings.web_listen"}}</label><span class="note">{{.L.T "settings.note.web_listen"}}</span></th>
+        <td><input type="text" id="web_listen" name="web_listen" value="{{$v.Web.Listen}}" maxlength="64" placeholder="8443" class="mono" spellcheck="false" autocomplete="off" required></td></tr>
+      <tr><th scope="row">{{.L.T "settings.web_protocol"}}<span class="note">{{.L.T "settings.note.web_protocol"}}</span></th>
+        <td>{{if $d.WebTLS}}HTTPS <span class="sub mono">{{$d.WebCertFile}}</span>{{else}}HTTP <span class="sub">{{.L.T "settings.web_plain"}}</span>{{end}}</td></tr>
+    </tbody>
+  </table>
+  {{template "savebar" .}}
+</form>
+{{with $d.WebCert}}{{template "webcert" $}}{{end}}
+
+{{else if eq $d.Tab "anomalies"}}
+{{$a := $v.Anomalies}}
+{{$min := .L.T "settings.col.min_count"}}{{$days := .L.T "settings.col.days"}}{{$factor := .L.T "settings.factor"}}
+<form method="post" action="/settings/anomalies" class="card settings-card">{{template "csrf" .}}
+  <p class="hint">{{.L.T "settings.anomalies_hint"}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col class="onoff"><col class="min-count"><col class="days"><col></colgroup>
+    <thead><tr><th scope="col">{{.L.T "settings.col.indicator"}}</th><th scope="col" class="onoff">{{.L.T "settings.col.active"}}</th><th scope="col">{{$min}}</th><th scope="col">{{$days}}</th><th scope="col">{{$factor}}</th></tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row"><strong id="ind-block_spike">{{.L.T "anomaly.block_spike.title"}}</strong><span class="note">{{.L.T "anomaly.block_spike.explain"}}</span></th>
+        <td class="onoff"><input type="checkbox" name="block_spike" value="1"{{if $a.BlockSpike.Enabled}} checked{{end}} aria-labelledby="ind-block_spike"></td>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="block_spike_min" value="{{$a.BlockSpike.MinBlocks}}" min="1" required class="num" aria-label="{{.L.T "settings.min_blocks"}}"><span class="unit">{{.L.T "settings.unit.blocks"}}</span></span></td>
+        <td data-label="{{$days}}"><span class="field"><input type="number" name="block_spike_baseline" value="{{$a.BlockSpike.BaselineDays}}" min="1" max="90" required class="num" aria-label="{{.L.T "settings.baseline_days"}}"><span class="unit">{{.L.T "settings.unit.baseline"}}</span></span></td>
+        <td data-label="{{$factor}}"><input type="text" name="block_spike_factor" value="{{$a.BlockSpike.Factor}}" maxlength="8" inputmode="decimal" required class="num" aria-label="{{$factor}}"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong id="ind-fan_out">{{.L.T "anomaly.fan_out.title"}}</strong><span class="note">{{.L.T "anomaly.fan_out.explain"}}</span></th>
+        <td class="onoff"><input type="checkbox" name="fan_out" value="1"{{if $a.FanOut.Enabled}} checked{{end}} aria-labelledby="ind-fan_out"></td>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="fan_out_destinations" value="{{$a.FanOut.Destinations}}" min="1" required class="num" aria-label="{{.L.T "settings.destinations"}}"><span class="unit">{{.L.T "settings.unit.destinations"}}</span></span></td>
+        <td class="empty"></td><td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong id="ind-ip_destinations">{{.L.T "anomaly.ip_destinations.title"}}</strong><span class="note">{{.L.T "anomaly.ip_destinations.explain"}}</span></th>
+        <td class="onoff"><input type="checkbox" name="ip_destinations" value="1"{{if $a.IPTargets.Enabled}} checked{{end}} aria-labelledby="ind-ip_destinations"></td>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="ip_destinations_min" value="{{$a.IPTargets.MinRequests}}" min="1" required class="num" aria-label="{{.L.T "settings.min_requests"}}"><span class="unit">{{.L.T "settings.unit.requests"}}</span></span></td>
+        <td class="empty"></td><td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong id="ind-unusual_hour">{{.L.T "anomaly.unusual_hour.title"}}</strong><span class="note">{{.L.T "anomaly.unusual_hour.explain"}}</span></th>
+        <td class="onoff"><input type="checkbox" name="unusual_hour" value="1"{{if $a.UnusualHour.Enabled}} checked{{end}} aria-labelledby="ind-unusual_hour"></td>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="unusual_hour_min" value="{{$a.UnusualHour.MinRequests}}" min="1" required class="num" aria-label="{{.L.T "settings.min_requests"}}"><span class="unit">{{.L.T "settings.unit.requests"}}</span></span></td>
+        <td data-label="{{$days}}"><span class="field"><input type="number" name="unusual_hour_baseline" value="{{$a.UnusualHour.BaselineDays}}" min="1" max="90" required class="num" aria-label="{{.L.T "settings.baseline_days"}}"><span class="unit">{{.L.T "settings.unit.baseline"}}</span></span></td>
+        <td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong id="ind-denied_ports">{{.L.T "anomaly.denied_ports.title"}}</strong><span class="note">{{.L.T "anomaly.denied_ports.explain"}}</span></th>
+        <td class="onoff"><input type="checkbox" name="denied_ports" value="1"{{if $a.DeniedPorts.Enabled}} checked{{end}} aria-labelledby="ind-denied_ports"></td>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="denied_ports_min" value="{{$a.DeniedPorts.MinRequests}}" min="1" required class="num" aria-label="{{.L.T "settings.min_requests"}}"><span class="unit">{{.L.T "settings.unit.requests"}}</span></span></td>
+        <td class="empty"></td><td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong id="ind-silent_hosts">{{.L.T "anomaly.silent_hosts.title"}}</strong><span class="note">{{.L.T "anomaly.silent_hosts.explain"}}</span></th>
+        <td class="onoff"><input type="checkbox" name="silent_hosts" value="1"{{if $a.SilentHosts.Enabled}} checked{{end}} aria-labelledby="ind-silent_hosts"></td>
+        <td class="empty"></td>
+        <td data-label="{{$days}}"><span class="field"><input type="number" name="silent_hosts_days" value="{{$a.SilentHosts.Days}}" min="1" max="365" required class="num" aria-label="{{.L.T "settings.days"}}"><span class="unit">{{.L.T "settings.unit.silent"}}</span></span></td>
+        <td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong>{{.L.T "settings.certificate_warning"}}</strong><span class="note">{{.L.T "settings.note.certificate_warning"}}</span></th>
+        <td class="empty"></td><td class="empty"></td>
+        <td data-label="{{$days}}"><span class="field"><input type="number" name="certificate_warn_days" value="{{$a.Certificate.WarnDays}}" min="1" max="365" required class="num" aria-label="{{.L.T "settings.warn_days"}}"><span class="unit">{{.L.T "settings.unit.before_expiry"}}</span></span></td>
+        <td class="empty"></td>
+      </tr>
+
+      <tr class="group"><th colspan="5" scope="colgroup">{{.L.T "settings.section.counting"}}</th></tr>
+      <tr>
+        <th scope="row"><label for="count_ignored">{{.L.T "settings.count_ignored"}}</label></th>
+        <td class="onoff"><input type="checkbox" id="count_ignored" name="count_ignored" value="1"{{if $a.CountIgnored}} checked{{end}}></td>
+        <td class="empty" colspan="3"></td>
+      </tr>
+    </tbody>
+  </table>
+  {{template "savebar" .}}
+</form>
+<section class="card settings-card">
+  <h2>{{.L.T "anomaly.exclusions"}}</h2>
+  <p class="hint">{{.L.T "anomaly.exclusions_hint"}}</p>
+  {{if $d.Exclusions}}{{template "reactionrows" reactionlist . $d.Exclusions true "/settings?tab=anomalies"}}{{else}}<p class="empty">{{.L.T "anomaly.exclusions_none"}}</p>{{end}}
+</section>
+
+{{else if eq $d.Tab "notifications"}}
+{{$n := $v.Notify}}
+{{if $d.TestSent}}<div class="flash" role="status">{{.L.T "notify.test_sent" $d.Recipients}}</div>{{end}}
+{{with $d.TestError}}<div class="flash error" role="alert">{{$.L.T "notify.test_failed"}} <span class="mono">{{.}}</span></div>{{end}}
+<form method="post" action="/settings/notifications" class="card settings-card">{{template "csrf" .}}
+  <p class="hint">{{.L.T "notify.intro" $d.SMTP}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "notify.section.delivery"}}</th></tr>
+      <tr><th scope="row"><label for="notify_enabled">{{.L.T "notify.enabled"}}</label></th>
+        <td><input type="checkbox" id="notify_enabled" name="enabled" value="1"{{if $n.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="recipients">{{.L.T "notify.recipients"}}</label><span class="note">{{.L.T "notify.recipients_hint"}}</span></th>
+        <td><input type="text" id="recipients" name="recipients" value="{{$d.Recipients}}" maxlength="2000" class="mono" spellcheck="false" autocomplete="off" placeholder="it@example.org, soc@example.org"></td></tr>
+      <tr><th scope="row"><label for="sender">{{.L.T "notify.sender"}}</label><span class="note">{{.L.T "notify.sender_hint" $d.DefaultSender}}</span></th>
+        <td><input type="email" id="sender" name="sender" value="{{$n.Sender}}" maxlength="254" class="mono" spellcheck="false" placeholder="{{$d.DefaultSender}}"></td></tr>
+      <tr><th scope="row"><label for="time">{{.L.T "notify.time"}}</label><span class="note">{{.L.T "notify.time_hint" $v.UI.Timezone}}</span></th>
+        <td><input type="time" id="time" name="time" value="{{$n.Time}}" required></td></tr>
+
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "notify.events"}}<span class="note">{{.L.T "notify.events_hint"}}</span></th></tr>
+      {{range $d.NotifyGroups}}
+      <tr class="subgroup"><th colspan="2" scope="colgroup">{{$.L.T .Heading}}</th></tr>
+      {{range .Events}}
+      <tr><th scope="row"><label for="event-{{.Key}}">{{$.L.T .Label}}</label></th>
+        <td><input type="checkbox" id="event-{{.Key}}" name="event" value="{{.Key}}"{{if $n.Selected .Key}} checked{{end}}></td></tr>
+      {{end}}
+      {{end}}
+
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "notify.text"}}</th></tr>
+      <tr><th scope="row"><label for="subject">{{.L.T "notify.subject"}}</label></th>
+        <td><input type="text" id="subject" name="subject" class="full" value="{{$d.NotifySubject}}" maxlength="200"></td></tr>
+      <tr class="tall"><th scope="row"><label for="body">{{.L.T "notify.body"}}</label><span class="note">{{.L.T "notify.placeholders_hint"}}</span></th>
+        <td><textarea id="body" name="body" rows="10" maxlength="10000" class="mono" spellcheck="false">{{$d.NotifyBody}}</textarea></td></tr>
+      <tr class="tall"><th scope="row">{{.L.T "notify.placeholders"}}</th>
+        <td><dl class="placeholders">{{range $d.Placeholders}}<dt>{{printf "{%s}" .}}</dt><dd>{{$.L.T (printf "notify.placeholder.%s" .)}}</dd>{{end}}</dl></td></tr>
+    </tbody>
+  </table>
+  <div class="save-bar">
+    <p class="hint">{{.L.T "settings.file_hint" $d.Path}}</p>
+    <div class="buttons">
+      <button formaction="/settings/notifications/reset" formnovalidate data-confirm="{{.L.T "notify.confirm_reset"}}">{{.L.T "notify.reset"}}</button>
+      <button formaction="/settings/notifications/preview#preview" formnovalidate>{{.L.T "notify.preview"}}</button>
+      <button formaction="/settings/notifications/test">{{.L.T "notify.send_test"}}</button>
+      <button class="primary">{{.L.T "action.save"}}</button>
+    </div>
+  </div>
+</form>
+{{with $d.Preview}}
+<section class="card stack" id="preview">
+  <h2>{{$.L.T "notify.preview_heading"}}</h2>
+  <p class="hint">{{$.L.T "notify.preview_hint"}}</p>
+  <dl class="facts"><dt>{{$.L.T "notify.subject"}}</dt><dd>{{.Subject}}</dd></dl>
+  <pre class="file">{{.Body}}</pre>
+</section>
+{{end}}
+
+{{else if eq $d.Tab "tls"}}
+{{template "tlstab" .}}
+
+{{else if eq $d.Tab "backup"}}
+<form method="post" action="/settings/backup" class="card settings-card">{{template "csrf" .}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.backup_heading"}}<span class="note">{{.L.T "settings.backup_intro"}}</span></th></tr>
+      <tr><th scope="row" class="mono">patchgate.db</th><td>{{.L.T "settings.backup.database"}}</td></tr>
+      <tr><th scope="row" class="mono">config.yaml</th><td>{{.L.T "settings.backup.config"}}</td></tr>
+      <tr><th scope="row" class="mono">settings.yaml</th><td>{{.L.T "settings.backup.settings"}}</td></tr>
+      <tr><th scope="row" class="mono">MANIFEST.txt</th><td>{{.L.T "settings.backup.manifest"}}</td></tr>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.backup_missing"}}</th></tr>
+      <tr><th scope="row">{{.L.T "settings.backup_key"}}</th><td>{{.L.T "settings.backup_key_hint"}}</td></tr>
+    </tbody>
+  </table>
+  <div class="save-bar">
+    <p class="hint">{{.L.T "settings.restore_hint"}}</p>
+    <button class="primary">{{.L.T "settings.backup_download"}}</button>
+  </div>
+</form>
+
+{{else if eq $d.Tab "file"}}
+<section class="card settings-card">
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.system_heading"}}<span class="note">{{.L.T "settings.system_hint"}}</span></th></tr>
+      {{range $d.System}}<tr><th scope="row" class="mono">{{.Key}}</th><td class="mono">{{.Value}}</td></tr>{{end}}
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "settings.file_heading"}}<span class="note mono">{{$d.Path}}</span></th></tr>
+    </tbody>
+  </table>
+  <pre class="file">{{$d.Content}}</pre>
+</section>
+{{end}}
+{{end}}
+
+{{/* tlstab sets up TLS inspection: state and steps, then the certificates
+     of the modes. */}}
+{{define "tlstab"}}
+{{$d := .Data}}
+{{$t := $d.TLSSetup}}
+{{$st := $t.State}}
+{{$mode := .L.T (printf "cert.mode.%s" $st.Mode)}}
+{{$ready := and $t.CertReady $st.ListenOK}}
+<section class="card stack">
+  <div class="card-head">
+    <h2>{{.L.T "tls.status"}}</h2>
+    <a href="/tls">{{.L.T "tls.to_policy"}}</a>
+  </div>
+  {{if $st.Active}}
+  <p class="verdict-line ok">{{.L.T "tls.state_active" $mode (datetime $t.Cert.Status.Cert.NotAfter)}}</p>
+  {{else if $st.Enabled}}
+  <p class="verdict-line fail">{{.L.T "tls.state_blocked"}}</p>
+  {{else}}
+  <p>{{.L.T "tls.state_off"}}</p>
+  {{end}}
+  {{with $t.PortLines}}
+  <div class="flash error" role="alert">
+    <p>{{$.L.T "tls.port_lines"}}</p>
+    <pre class="file">{{range .}}{{.}}
+{{end}}</pre>
+  </div>
+  {{end}}
+  <ol class="steps">
+    <li class="{{if $t.CertReady}}done{{else}}current{{end}}">
+      <strong>{{.L.T "tls.step_cert"}}</strong>
+      {{if $d.CertError}}<p>{{.L.T "cert.helper_error"}} <span class="mono">{{$d.CertError}}</span></p>
+      {{else if $t.CertReady}}<p>{{.L.T "tls.cert_ready" $mode (datetime $t.Cert.Status.Cert.NotAfter)}}{{if $t.Cert.Expiring}} <span class="chip warn">{{.L.T "tls.cert_expiring" $t.Cert.Days}}</span>{{end}}</p>
+      {{else if $t.Cert.Status.Found}}<p>{{.L.T "tls.cert_unusable" $mode}}</p>
+      {{else}}<p>{{.L.T "tls.cert_missing" $mode}}</p>{{end}}
+      <p><a href="#mode-{{$st.Mode}}">{{if $t.CertReady}}{{.L.T "tls.cert_change"}}{{else}}{{.L.T "tls.cert_setup"}}{{end}}</a></p>
+    </li>
+    <li class="{{if $st.Active}}done{{else if $t.CertReady}}current{{end}}">
+      <strong>{{.L.T "tls.step_distribute"}}</strong>
+      {{if $t.Cert.Status.Cert}}
+      <p class="buttons"><a class="button" href="/tls/ca.crt">{{.L.T "cert.download_crt"}}</a> <a class="button" href="/tls/ca.pem">{{.L.T "cert.download_pem"}}</a></p>
+      <p class="hint">{{.L.T "tls.distribute_hint"}}</p>
+      {{else}}<p class="hint">{{.L.T "tls.needs_certificate"}}</p>{{end}}
+    </li>
+    <li class="{{if $st.ListenOK}}done{{else}}current{{end}}">
+      <strong>{{.L.T "tls.step_listen"}}</strong>
+      <form method="post" action="/settings/tls/listen" class="inline">{{template "csrf" .}}
+        <label>{{.L.T "tls.listen"}} <input type="text" name="listen" value="{{$st.Listen}}" required maxlength="64" class="mono" spellcheck="false" aria-describedby="listen-hint"></label>
+        <button>{{.L.T "action.save"}}</button>
+      </form>
+      <p class="hint" id="listen-hint">{{.L.T "tls.listen_hint"}}</p>
+    </li>
+    <li class="{{if $st.Active}}done{{else if $ready}}current{{end}}">
+      <strong>{{.L.T "tls.step_enable"}}</strong>
+      {{$locked := and (not $ready) (not $st.Enabled)}}
+      <form method="post" action="/settings/tls/enable" class="inline">{{template "csrf" .}}
+        <label class="choice"><input type="checkbox" name="enabled" value="1"{{if $st.Enabled}} checked{{end}}{{if $locked}} disabled{{end}}> {{.L.T "tls.switch"}}</label>
+        <button{{if $locked}} disabled{{end}}>{{.L.T "action.save"}}</button>
+      </form>
+      {{if not $ready}}<p class="hint">{{.L.T "tls.enable_blocked"}}</p>{{end}}
+      <p class="hint">{{.L.T "tls.restart_hint"}}</p>
+    </li>
+  </ol>
+</section>
+
+<section class="card stack">
+  <div class="card-head">
+    <h2>{{.L.T "cert.heading"}}</h2>
+    <form method="post" action="/settings/certificate/refresh">{{template "csrf" .}}<button>{{.L.T "cert.refresh"}}</button></form>
+  </div>
+  {{with $d.CertError}}<div class="flash error" role="alert">{{$.L.T "cert.helper_error"}} <span class="mono">{{.}}</span></div>{{end}}
+  <p class="hint">{{.L.T "cert.intro"}}</p>
+  <p class="hint">{{.L.T "cert.not_webui"}} <a href="/settings?tab=web">{{.L.T "settings.tab.web"}}</a>.</p>
+  <form id="cert-mode" method="post" action="/settings/certificate/mode" data-autosubmit{{if .TLS}} data-confirm="{{.L.T "cert.confirm_mode"}}"{{end}}>{{template "csrf" .}}
+    <noscript><button>{{.L.T "cert.select_mode"}}</button></noscript>
+  </form>
+</section>
+
+{{range $d.CertModes}}
+<section class="card stack cert-mode{{if .Selected}} selected{{end}}" id="mode-{{.Mode}}">
+  <div class="cert-mode-head">
+    <label class="choice"><input type="radio" name="mode" value="{{.Mode}}" form="cert-mode"{{if .Selected}} checked{{end}}> <strong>{{$.L.T (printf "cert.mode.%s" .Mode)}}</strong></label>
+    {{if not $d.CertError}}{{if .Status.Usable}}<span class="chip ok">{{$.L.T "tls.mode_ready" (datetime .Status.Cert.NotAfter)}}</span>{{else if .Status.Found}}<span class="chip warn">{{$.L.T "tls.mode_unusable"}}</span>{{else}}<span class="chip plain">{{$.L.T "tls.mode_missing"}}</span>{{end}}{{end}}
+  </div>
+  <p class="hint">{{$.L.T (printf "cert.mode.%s.hint" .Mode)}}</p>
+  {{if not $d.CertError}}
+  <details class="cert-mode-body"{{if .Selected}} open{{end}}>
+    <summary>{{$.L.T "cert.configure"}}</summary>
+    <div class="stack">
+      {{template "certfacts" (certctx $ .)}}
+      {{if eq .Mode "manual"}}
+      <p class="hint">{{$.L.T "cert.manual_hint" .Status.CertFile}}</p>
+      {{else if eq .Mode "csr"}}
+      {{template "csrsteps" $}}
+      {{else}}
+      {{template "caform" (certctx $ .)}}
+      {{end}}
+    </div>
+  </details>
+  {{end}}
+</section>
+{{end}}
+{{end}}
+
+{{define "csrsteps"}}
+{{$d := .Data}}
+<h3>{{.L.T "cert.new_heading"}}</h3>
+<ol class="steps">
+  <li class="{{if $d.Pending}}done{{else}}current{{end}}">
+    <strong>{{.L.T "cert.step_csr"}}</strong>
+    {{if $d.Pending}}
+    <p>{{.L.T "cert.pending" $d.Pending.Subject $d.Pending.KeyType (datetime $d.Pending.CreatedAt)}}</p>
+    {{else}}
+    <form method="post" action="/settings/certificate/csr" class="inline">{{template "csrf" .}}
+      <label>{{.L.T "cert.common_name"}} <input type="text" name="common_name" maxlength="64" required value="patchGate Proxy CA"></label>
+      <label>{{.L.T "cert.organization"}} <input type="text" name="organization" maxlength="64"></label>
+      <label>{{.L.T "cert.key_type"}}
+        <select name="key_type">{{range $d.KeyTypes}}<option value="{{.}}">{{$.L.T (printf "cert.key.%s" .)}}</option>{{end}}</select>
+      </label>
+      <button class="primary">{{.L.T "cert.create_csr"}}</button>
+    </form>
+    <p class="hint">{{.L.T "cert.csr_hint"}}</p>
+    {{end}}
+  </li>
+  <li class="{{if $d.Pending}}current{{end}}">
+    <strong>{{.L.T "cert.step_sign"}}</strong>
+    {{if $d.Pending}}
+    <p>{{.L.T "cert.sign_hint"}}</p>
+    <p><a class="button" href="/settings/certificate/csr">{{.L.T "cert.download_csr"}}</a></p>
+    <pre class="file">{{$d.Pending.CSR}}</pre>
+    {{end}}
+  </li>
+  <li class="{{if $d.Pending}}current{{end}}">
+    <strong>{{.L.T "cert.step_install"}}</strong>
+    {{if $d.Pending}}
+    <form method="post" action="/settings/certificate/install" enctype="multipart/form-data" class="stack">{{template "csrf" .}}
+      <label>{{.L.T "cert.upload_file"}} <input type="file" name="certificate" accept=".pem,.crt,.cer"></label>
+      <label>{{.L.T "cert.upload_text"}} <textarea name="certificate_text" rows="6" class="mono" spellcheck="false"></textarea></label>
+      <p class="hint">{{.L.T "cert.install_hint"}}</p>
+      <div class="buttons"><button class="primary">{{.L.T "cert.install"}}</button></div>
+    </form>
+    <form method="post" action="/settings/certificate/discard" data-confirm="{{.L.T "cert.confirm_discard"}}">{{template "csrf" .}}
+      <button class="danger">{{.L.T "cert.discard"}}</button>
+    </form>
+    {{end}}
+  </li>
+</ol>
+{{end}}
+
+{{/* caform creates or replaces the local root CA. It expects a certContext. */}}
+{{define "caform"}}{{$p := .Page}}{{$d := $p.Data}}
+<h3>{{if .View.Status.Found}}{{$p.L.T "cert.ca_renew_heading"}}{{else}}{{$p.L.T "cert.ca_heading"}}{{end}}</h3>
+<form method="post" action="/settings/certificate/ca" class="inline"{{if .View.Status.Found}} data-confirm="{{$p.L.T "cert.confirm_replace_ca"}}"{{end}}>{{template "csrf" $p}}
+  <label>{{$p.L.T "cert.common_name"}} <input type="text" name="common_name" maxlength="64" required value="patchGate Proxy CA"></label>
+  <label>{{$p.L.T "cert.organization"}} <input type="text" name="organization" maxlength="64"></label>
+  <label>{{$p.L.T "cert.key_type"}}
+    <select name="key_type">{{range $d.KeyTypes}}<option value="{{.}}">{{$p.L.T (printf "cert.key.%s" .)}}</option>{{end}}</select>
+  </label>
+  <label>{{$p.L.T "cert.validity_years"}}
+    <select name="validity_years">{{range $d.Validity}}<option value="{{.}}">{{if eq . 1}}{{$p.L.T "cert.year_one"}}{{else}}{{$p.L.T "cert.years" .}}{{end}}</option>{{end}}</select>
+  </label>
+  <button class="primary">{{if .View.Status.Found}}{{$p.L.T "cert.ca_renew"}}{{else}}{{$p.L.T "cert.ca_create"}}{{end}}</button>
+</form>
+<p class="hint">{{$p.L.T "cert.ca_hint"}}</p>
+{{end}}
+
+{{/* webcert shows the certificate of the web interface with the ways to
+     replace it. */}}
+{{define "webcert"}}{{$d := .Data}}{{$c := $d.WebCert}}{{$s := $c.Status}}
+<section class="card stack">
+  <h2>{{.L.T "webcert.heading"}}</h2>
+  <p class="hint">{{.L.T "webcert.intro"}} <a href="/settings?tab=tls">{{.L.T "settings.tab.tls"}}</a>.</p>
+  {{with $c.Error}}<div class="flash error" role="alert"><span class="mono">{{.}}</span></div>{{end}}
+  <dl class="facts">
+    <dt>{{.L.T "cert.cert_file"}}</dt><dd class="mono">{{$s.CertFile}}</dd>
+    <dt>{{.L.T "cert.key_file"}}</dt><dd class="mono">{{$s.KeyFile}}</dd>
+    {{with $s.Cert}}
+    <dt>{{$.L.T "cert.subject"}}</dt><dd class="mono">{{.Subject}}</dd>
+    <dt>{{$.L.T "cert.issuer"}}</dt><dd class="mono">{{.Issuer}}{{if $s.SelfSigned}} <span class="badge warn">{{$.L.T "webcert.self_signed"}}</span>{{end}}</dd>
+    <dt>{{$.L.T "webcert.names"}}</dt><dd class="mono">{{range $i, $n := $s.Names}}{{if $i}}, {{end}}{{$n}}{{end}}</dd>
+    <dt>{{$.L.T "cert.validity"}}</dt><dd>{{datetime .NotBefore}} – {{datetime .NotAfter}}</dd>
+    <dt>{{$.L.T "cert.key_type"}}</dt><dd>{{.KeyType}}</dd>
+    <dt>{{$.L.T "cert.fingerprint"}}</dt><dd class="mono url">{{.Fingerprint}}</dd>
+    {{end}}
+  </dl>
+
+  <h3>{{.L.T "webcert.manual_heading"}}</h3>
+  <p class="hint">{{.L.T "webcert.manual_hint" $s.CertFile $s.KeyFile}}</p>
+  <form method="post" action="/settings/web/certificate/reload">{{template "csrf" .}}<button>{{.L.T "webcert.reload"}}</button></form>
+
+  <h3>{{.L.T "webcert.pki_heading"}}</h3>
+  <ol class="steps">
+    <li class="{{if $s.Pending}}done{{else}}current{{end}}">
+      <strong>{{.L.T "cert.step_csr"}}</strong>
+      {{if $s.Pending}}
+      <p>{{.L.T "cert.pending" $s.Pending.Subject $s.Pending.KeyType (datetime $s.Pending.CreatedAt)}}</p>
+      {{else}}
+      <form method="post" action="/settings/web/certificate/csr" class="inline">{{template "csrf" .}}
+        <label>{{.L.T "cert.common_name"}} <input type="text" name="common_name" maxlength="64" required value="{{$c.CommonName}}"></label>
+        <label>{{.L.T "cert.organization"}} <input type="text" name="organization" maxlength="64"></label>
+        <label>{{.L.T "webcert.names"}} <input type="text" name="names" maxlength="1000" required value="{{$c.Names}}" class="mono" spellcheck="false"></label>
+        <label>{{.L.T "cert.key_type"}}
+          <select name="key_type">{{range $d.KeyTypes}}<option value="{{.}}">{{$.L.T (printf "cert.key.%s" .)}}</option>{{end}}</select>
+        </label>
+        <button class="primary">{{.L.T "cert.create_csr"}}</button>
+      </form>
+      <p class="hint">{{.L.T "webcert.csr_hint"}}</p>
+      {{end}}
+    </li>
+    <li class="{{if $s.Pending}}current{{end}}">
+      <strong>{{.L.T "cert.step_sign"}}</strong>
+      {{if $s.Pending}}
+      <p>{{.L.T "webcert.sign_hint"}}</p>
+      <p><a class="button" href="/settings/web/certificate/csr">{{.L.T "cert.download_csr"}}</a></p>
+      <pre class="file">{{$s.Pending.CSR}}</pre>
+      {{end}}
+    </li>
+    <li class="{{if $s.Pending}}current{{end}}">
+      <strong>{{.L.T "cert.step_install"}}</strong>
+      {{if $s.Pending}}
+      <form method="post" action="/settings/web/certificate/install" enctype="multipart/form-data" class="stack">{{template "csrf" .}}
+        <label>{{.L.T "cert.upload_file"}} <input type="file" name="certificate" accept=".pem,.crt,.cer"></label>
+        <label>{{.L.T "cert.upload_text"}} <textarea name="certificate_text" rows="6" class="mono" spellcheck="false"></textarea></label>
+        <p class="hint">{{.L.T "webcert.install_hint"}}</p>
+        <div class="buttons"><button class="primary">{{.L.T "cert.install"}}</button></div>
+      </form>
+      <form method="post" action="/settings/web/certificate/discard" data-confirm="{{.L.T "cert.confirm_discard"}}">{{template "csrf" .}}
+        <button class="danger">{{.L.T "cert.discard"}}</button>
+      </form>
+      {{end}}
+    </li>
+  </ol>
+</section>
+{{end}}
+
+{{define "savebar"}}
+<div class="save-bar">
+  <p class="hint">{{.L.T "settings.file_hint" .Data.Path}}</p>
+  <button class="primary">{{.L.T "action.save"}}</button>
+</div>
+{{end}}

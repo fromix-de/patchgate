@@ -1,0 +1,57 @@
+{{define "content"}}
+{{$d := .Data}}
+{{$st := $d.State}}
+{{$mode := .L.T (printf "cert.mode.%s" $st.Mode)}}
+<section class="card stack">
+  <h2>{{.L.T "tls.status"}}</h2>
+  {{if $st.Active}}
+  <p class="verdict-line ok">{{.L.T "tls.state_active" $mode (datetime $d.Cert.Status.Cert.NotAfter)}}</p>
+  {{else if $st.Enabled}}
+  <p class="verdict-line fail">{{.L.T "tls.state_blocked"}}</p>
+  {{else}}
+  <p>{{.L.T "tls.state_off"}}</p>
+  {{end}}
+  {{if .User.IsAdmin}}<p><a class="button{{if not $st.Active}} primary{{end}}" href="/settings?tab=tls">{{.L.T "tls.setup_open"}}</a></p>{{end}}
+  {{if $d.Cert.Status.Cert}}<p class="buttons"><a class="button" href="/tls/ca.crt">{{.L.T "cert.download_crt"}}</a> <a class="button" href="/tls/ca.pem">{{.L.T "cert.download_pem"}}</a></p>{{end}}
+</section>
+
+<section class="card{{if not $d.CertReady}} inactive{{end}}">
+  <h2>{{.L.T "tls.exceptions"}}</h2>
+  {{if not $d.CertReady}}<p class="hint">{{.L.T "tls.needs_certificate"}}</p>{{end}}
+  <fieldset class="bare"{{if not $d.CertReady}} disabled{{end}}>
+  <p class="hint">{{.L.T "tls.exceptions_explain"}}</p>
+  {{if $d.Exceptions}}
+  <table>
+    <thead><tr><th>{{.L.T "rule.kind"}}</th><th>{{.L.T "rule.value"}}</th><th>{{.L.T "preset.note"}}</th><th>{{.L.T "rule.created"}}</th><th></th></tr></thead>
+    <tbody>
+    {{range $d.Exceptions}}
+      <tr>
+        <td>{{$.L.T (printf "kind.%s" .Kind)}}</td>
+        <td class="mono">{{.Value}}</td>
+        <td>{{.Note}}</td>
+        <td>{{datetime .CreatedAt}} · {{.CreatedBy}}</td>
+        <td class="actions">{{if $.User.IsAdmin}}
+          <form method="post" action="/tls/exceptions/{{.ID}}/delete" data-confirm="{{$.L.T "confirm.revoke"}}">{{template "csrf" $}}
+            <button class="danger">{{$.L.T "action.remove"}}</button>
+          </form>{{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">{{.L.T "tls.exceptions_none"}}</p>{{end}}
+  {{if .User.IsAdmin}}
+  <form class="inline" method="post" action="/tls/exceptions">{{template "csrf" .}}
+    {{template "kindselect" .}}
+    <label>{{.L.T "rule.value"}} <input type="text" name="value" required maxlength="253"></label>
+    <label>{{.L.T "preset.note"}} <input type="text" name="note" maxlength="200"></label>
+    <button class="primary">{{.L.T "action.add"}}</button>
+  </form>
+  {{end}}
+  </fieldset>
+  <details class="explain">
+    <summary>{{.L.T "tls.explain_toggle"}}</summary>
+    <p class="hint">{{.L.T "tls.explain"}}</p>
+  </details>
+</section>
+{{end}}

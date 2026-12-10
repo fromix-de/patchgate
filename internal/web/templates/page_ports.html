@@ -1,0 +1,42 @@
+{{define "content"}}
+{{$d := .Data}}
+<section class="card">
+  <p class="hint">{{.L.T "ports.explain"}}</p>
+  {{if $d.Ports}}
+  <table>
+    <thead><tr><th>{{.L.T "rule.port"}}</th><th>{{.L.T "rule.protocol"}}</th><th>{{.L.T "preset.note"}}</th><th></th></tr></thead>
+    <tbody>
+    {{range $d.Ports}}
+      <tr>
+        <td class="mono">{{.Port}}</td>
+        <td>{{$.L.T (printf "protocol.%s" .Protocol)}}</td>
+        <td>{{.Note}}</td>
+        <td class="actions">{{if $.User.IsAdmin}}
+          <form method="post" action="/tls/ports/{{.Port}}/delete" data-confirm="{{$.L.T "confirm.delete_port"}}">{{template "csrf" $}}
+            <button class="danger">{{$.L.T "action.remove"}}</button>
+          </form>{{end}}
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<div class="flash error" role="alert">{{.L.T "ports.empty"}}</div>{{end}}
+  {{if .User.IsAdmin}}
+  <form class="inline" method="post" action="/tls/ports">{{template "csrf" .}}
+    <label>{{.L.T "rule.port"}} <input type="number" name="port" min="1" max="65535" step="1" inputmode="numeric" required></label>
+    <label>{{.L.T "rule.protocol"}}
+      <select name="protocol">
+        {{range $d.Protocols}}<option value="{{.}}">{{$.L.T (printf "protocol.%s" .)}}</option>{{end}}
+      </select>
+    </label>
+    <label>{{.L.T "preset.note"}} <input type="text" name="note" maxlength="200"></label>
+    <button class="primary">{{.L.T "action.save"}}</button>
+  </form>
+  <p class="hint">{{.L.T "ports.save_hint"}}</p>
+  {{end}}
+  <dl class="facts">
+    {{range $d.Protocols}}<dt>{{$.L.T (printf "protocol.%s" .)}}</dt><dd>{{$.L.T (printf "protocol.%s.help" .)}}</dd>{{end}}
+  </dl>
+</section>
+
+{{end}}

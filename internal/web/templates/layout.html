@@ -1,0 +1,50 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="{{.L.Language}}"{{with .Theme}} data-theme="{{.}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.L.T .TitleKey}} – {{.Product.Name}}</title>
+<link rel="icon" href="/static/favicon.png" type="image/png">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">{{.L.T "nav.skip"}}</a>
+<div class="app">
+<aside class="sidebar">
+  <div class="sidebar-head">
+    {{if .HasLogo}}<a class="brand" href="/"><img src="/branding/logo" alt=""><span>{{.Product.Name}}</span></a>
+    {{else}}<a class="brand wordmark" href="/"><img src="/static/logo.png" width="827" height="306" alt="{{.Product.Name}}"></a>{{end}}
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="sidebar-menu" hidden data-nav-toggle>{{.L.T "nav.menu"}}</button>
+  </div>
+  <div class="sidebar-menu" id="sidebar-menu">
+  <nav aria-label="{{.L.T "nav.label"}}">
+    {{range .Nav}}
+    <div class="nav-section">
+      {{with .LabelKey}}<span class="nav-heading">{{$.L.T .}}</span>{{end}}
+      {{range .Items}}<a href="{{.Path}}"{{if .Active}} class="active" aria-current="page"{{end}}>{{$.L.T .LabelKey}}</a>{{end}}
+    </div>
+    {{end}}
+  </nav>
+  <div class="sidebar-foot">
+    <a class="account" href="/account">{{.User.Username}}<span>{{.L.T (printf "role.%s" .User.Role)}}</span></a>
+    <button type="button" class="theme-toggle" data-theme-toggle
+      data-label-auto="{{.L.T "theme.auto"}}" data-label-light="{{.L.T "theme.light"}}" data-label-dark="{{.L.T "theme.dark"}}">{{.L.T "theme.label"}}: {{.L.T (printf "theme.%s" (or .Theme "auto"))}}</button>
+  </div>
+  </div>
+</aside>
+<main class="main" id="main" tabindex="-1">
+  {{if .Status.LastError}}
+  <div class="banner error" role="alert">
+    <strong>{{.L.T "status.apply_failed"}}</strong> <small>{{datetime .Status.ErrorAt}}</small>
+    <pre>{{.Status.LastError}}</pre>
+  </div>
+  {{end}}
+  {{with .Flash}}<div class="flash{{if .Error}} error{{end}}" role="status">{{.Text}}</div>{{end}}
+  {{block "heading" .}}<h1>{{.L.T .TitleKey}}</h1>{{end}}
+  {{template "content" .}}
+  {{if .Product.Footer}}<footer>{{.Product.Footer}}</footer>{{end}}
+</main>
+</div>
+</body>
+</html>{{end}}

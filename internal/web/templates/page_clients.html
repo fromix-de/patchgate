@@ -1,0 +1,94 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<header class="page-head">
+  <div>
+    <h1>{{.L.T "nav.clients"}}</h1>
+    <p class="hint">{{.L.T "hosts.intro"}}</p>
+  </div>
+  {{if .User.IsAdmin}}
+  <details class="add-panel" id="add">
+    <summary class="button primary">{{.L.T "client.add"}}</summary>
+    <form class="inline card" method="post" action="/clients">{{template "csrf" .}}
+      <label>{{.L.T "client.address"}} <input type="text" name="address" required maxlength="45"></label>
+      <label>{{.L.T "client.alias"}} <input type="text" name="alias" maxlength="64"></label>
+      <button class="primary">{{.L.T "action.add"}}</button>
+      <p class="hint">{{.L.T "client.auto_hint"}}</p>
+    </form>
+  </details>
+  {{end}}
+</header>
+<form class="filters" method="get" action="/clients" role="search">
+  <label>{{.L.T "access.search"}} <input type="search" name="q" value="{{$d.Filter.Search}}" maxlength="100" placeholder="{{.L.T "access.search_hosts"}}"></label>
+  <label>{{.L.T "hosts.filter_group"}}
+    <select name="group">
+      <option value="">{{.L.T "hosts.all"}}</option>
+      <option value="none"{{if eq $d.Filter.Group "none"}} selected{{end}}>{{.L.T "hosts.without_group" $d.Ungrouped}}</option>
+      {{range $d.Groups}}{{$id := printf "%d" .ID}}<option value="{{$id}}"{{if eq $d.Filter.Group $id}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </label>
+  <label>{{.L.T "tls.title"}}
+    <select name="tls">
+      <option value="">{{.L.T "hosts.all"}}</option>
+      {{range $d.TLSFilters}}<option value="{{.}}"{{if eq $d.Filter.TLS .}} selected{{end}}>{{$.L.T (printf "hosts.tls_filter.%s" .)}}</option>{{end}}
+    </select>
+  </label>
+  <label class="choice"><input type="checkbox" name="exceptions" value="1"{{if $d.Filter.Exceptions}} checked{{end}}> {{.L.T "hosts.only_exceptions"}}</label>
+  <button>{{.L.T "hosts.apply"}}</button>
+  {{if $d.Filtered}}<a class="button" href="/clients">{{.L.T "hosts.reset"}}</a>{{end}}
+  <span class="filters-info">{{.L.T "hosts.summary" $d.Total $d.Ungrouped $d.Silent}}</span>
+</form>
+
+<form method="post" action="/clients/bulk">{{template "csrf" .}}
+<input type="hidden" name="return_to" value="{{$d.ReturnTo}}">
+<div class="card flush table-wrap">
+{{if $d.Rows}}
+<table class="hosts">
+  <thead><tr>
+    {{if .User.IsAdmin}}<th class="select"><label class="hit"><input type="checkbox" data-select-all="client" aria-label="{{.L.T "hosts.select_all"}}"></label></th>{{end}}
+    <th>{{.L.T "client.title"}}</th>
+    <th>{{.L.T "nav.groups"}}</th>
+    <th class="num">{{.L.T "hosts.destinations"}}</th>
+    <th>{{.L.T "tls.title"}}</th>
+    <th>{{.L.T "client.last_seen"}}</th>
+    <th class="num">{{.L.T "hosts.blocks_24h"}}</th>
+  </tr></thead>
+  <tbody>
+  {{range $d.Rows}}
+    <tr>
+      {{if $.User.IsAdmin}}<td class="select"><label class="hit"><input type="checkbox" name="client" value="{{.Client.ID}}" aria-label="{{$.L.T "hosts.select" .Client.DisplayName}}"></label></td>{{end}}
+      <td>
+        <a class="host-name{{if eq .Client.DisplayName .Client.Address}} mono{{end}}" href="/clients/{{.Client.ID}}">{{.Client.DisplayName}}</a>
+        <div class="sub mono">{{if ne .Client.DisplayName .Client.Address}}{{.Client.Address}}{{if .Client.PTR}} · {{end}}{{end}}{{.Client.PTR}}</div>
+      </td>
+      <td><span class="chip-row">{{range .Groups}}<a class="chip" href="/groups/{{.ID}}">{{.Name}}</a>{{else}}<span class="chip warn">{{$.L.T "group.without"}}</span>{{end}}</span></td>
+      <td class="num">{{if .Destinations}}{{count $.L (int64 .Destinations)}}{{else}}<span class="sub">{{$.L.T "hosts.none"}}</span>{{end}}{{if .Exceptions}} <span class="chip exception">{{$.L.T "hosts.exceptions" .Exceptions}}</span>{{end}}</td>
+      <td>{{if eq .TLS "bump"}}<span class="chip tls">{{$.L.T "tls.state.bump"}}</span> <span class="sub">{{$.L.T "tls.origin.own"}}</span>
+        {{else if eq .TLS "splice"}}<span class="chip plain">{{$.L.T "tls.state.splice"}}</span> <span class="sub">{{$.L.T "tls.origin.own"}}</span>
+        {{else if eq .TLS "inherit-bump"}}<span class="chip tls">{{$.L.T "tls.state.bump"}}</span> <span class="sub">{{$.L.T "tls.origin.group" .TLSFrom}}</span>
+        {{else}}<span class="sub">{{$.L.T "tls.state.splice"}}</span>{{end}}</td>
+      <td class="nowrap{{if .Silent}} warn-text{{end}}">{{if .Client.LastSeenAt.IsZero}}–{{else}}{{datetime .Client.LastSeenAt}}{{end}}{{if .Silent}} <span class="sub">{{$.L.T "hosts.silent"}}</span>{{end}}</td>
+      <td class="num">{{if .Blocks}}<a class="deny-text" href="/log?client={{.Client.Address}}">{{count $.L .Blocks}}</a>{{else}}<span class="sub">0</span>{{end}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="empty pad">{{if $d.Filtered}}{{.L.T "access.no_results"}}{{else}}{{.L.T "client.none"}}{{end}}</p>{{end}}
+</div>
+
+<div class="card bulk-bar">
+  {{if and .User.IsAdmin $d.Groups $d.Rows}}
+  <span class="sub">{{.L.T "hosts.bulk_label"}}</span>
+  <select name="group_id" aria-label="{{.L.T "hosts.bulk_group"}}">
+    {{range $d.Groups}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+  </select>
+  <button name="action" value="add">{{.L.T "hosts.bulk_add"}}</button>
+  <button name="action" value="remove">{{.L.T "hosts.bulk_remove"}}</button>
+  {{end}}
+  <span class="spacer"></span>
+  {{with $d.Pager}}{{if .Matching}}<span class="sub">{{$.L.T "hosts.range" .First .Last .Matching}}</span>{{end}}{{end}}
+  {{with $d.PrevLink}}<a class="button" href="{{.}}">{{$.L.T "hosts.prev"}}</a>{{end}}
+  {{with $d.NextLink}}<a class="button" href="{{.}}">{{$.L.T "hosts.next"}}</a>{{end}}
+</div>
+</form>
+{{end}}

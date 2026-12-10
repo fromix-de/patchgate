@@ -1,0 +1,16 @@
+{{define "content"}}
+<form class="card stack" method="post" action="/account">{{template "csrf" .}}
+  <label>{{.L.T "account.language"}}
+    <select name="language">
+      <option value=""{{if eq .User.Language ""}} selected{{end}}>{{.L.T "account.language_default"}}</option>
+      {{range .Languages}}<option value="{{.}}"{{if eq . $.User.Language}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <fieldset>
+    <legend>{{.L.T "account.change_password"}}</legend>
+    <label>{{.L.T "account.current_password"}} <input type="password" name="current_password" autocomplete="current-password"></label>
+    <label>{{.L.T "account.new_password"}} <input type="password" name="new_password" autocomplete="new-password"></label>
+  </fieldset>
+  <div class="buttons"><button class="primary">{{.L.T "action.save"}}</button></div>
+</form>
+{{end}}

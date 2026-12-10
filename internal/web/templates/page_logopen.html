@@ -1,0 +1,27 @@
+{{define "content"}}
+{{template "logtabs" .}}
+{{with .Data.Client}}<p class="filter-note">{{$.L.T "open.only_host" .}} <a href="/log/open">{{$.L.T "open.all_hosts"}}</a></p>{{end}}
+<p class="hint">{{.L.T "open.intro"}}{{if .Data.Ignored}} {{.L.T "open.ignored_hits" (count .L .Data.Ignored)}} <a href="/ignored">{{.L.T "open.show_ignored"}}</a>{{end}}</p>
+{{if .Data.Items}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>{{.L.T "open.destination"}}</th><th>{{.L.T "open.hosts"}}</th><th>{{.L.T "open.groups"}}</th><th class="num">{{.L.T "open.hits"}}</th><th>{{.L.T "open.last"}}</th><th></th></tr></thead>
+  <tbody>
+  {{range .Data.Items}}
+    <tr>
+      <td class="mono url">{{.Host}}</td>
+      <td>{{range $i, $h := .Hosts}}{{if $i}}, {{end}}{{$h}}{{end}}</td>
+      <td>{{range $i, $g := .Groups}}{{if $i}}, {{end}}{{$g}}{{end}}{{if .NoGroup}}{{if .Groups}}, {{end}}<span class="badge warn">{{$.L.T "group.without"}}</span>{{end}}</td>
+      <td class="num">{{count $.L .Hits}}</td>
+      <td class="mono nowrap">{{datetime .Last}}</td>
+      <td class="actions">{{if $.User.IsAdmin}}
+        <a class="button primary" href="/approve/{{.EntryID}}?return_to={{$.Data.ReturnTo}}">{{$.L.T "action.approve"}}</a>
+        <a class="button" href="/approve/{{.EntryID}}?decision=ignore&return_to={{$.Data.ReturnTo}}">{{$.L.T "action.ignore"}}</a>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}<p class="empty">{{.L.T "open.none"}}</p>{{end}}
+{{end}}

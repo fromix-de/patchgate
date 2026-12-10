@@ -1,0 +1,170 @@
+# patchGate configuration. Every key is optional; the values shown are the
+# built-in defaults. Unknown keys are rejected at startup.
+# Validate with: patchgate -config /etc/patchgate/config.yaml -check-config
+#
+# Values marked [settings] are copied once into settings_file on the first
+# start. From then on they are changed in the web interface (Settings) and
+# read from settings_file; changing them here has no effect any more.
+
+# Written by the web interface; its directory must be writable by _patchgate.
+settings_file: /etc/patchgate/settings/settings.yaml
+
+product:                   # footer: [settings]
+  name: patchGate
+  logo_path: ""          # optional PNG/JPEG/GIF/WebP, max. 512 KiB
+  footer: ""
+
+http:
+  # [settings] Address of the web interface: a port ("8443", all
+  # interfaces) or ip:port ("127.0.0.1:8443" local only, "192.0.2.10:8443").
+  listen: "8443"
+  # HTTPS with cert_file/key_file. When both files are missing, a
+  # self-signed certificate is created at the first start. Plain HTTP
+  # (tls: false) is only accepted on a loopback address, behind a reverse
+  # proxy such as relayd on the same system (see relayd.conf.example).
+  tls: true
+  cert_file: /var/db/patchgate/webui.crt
+  key_file: /var/db/patchgate/webui.key
+  trusted_proxies:       # X-Forwarded-For is honoured only from these peers
+    - 127.0.0.1
+  read_header_timeout: 10s
+  read_timeout: 30s
+  write_timeout: 60s
+  idle_timeout: 120s
+  shutdown_timeout: 10s
+  max_body_bytes: 1048576
+  max_import_bytes: 5242880
+  max_event_streams: 32  # concurrent live-log connections
+  event_heartbeat: 25s
+
+database:
+  path: /var/db/patchgate/patchgate.db
+  busy_timeout: 5s
+
+squid:
+  binary: /usr/local/sbin/squid
+  main_config: ""        # optional; passed as "-f <file>" (doas.conf must match)
+  doas: /usr/bin/doas
+  access_log: /var/squid/logs/access.log
+  conf_dir: /etc/squid/conf.d
+  conf_file_name: patchgate.conf
+  whitelist_dir: /etc/squid/whitelists
+  command_timeout: 30s
+  # [settings] Proxy port patchGate writes as http_port: "3128" or
+  # "192.0.2.10:3128". TLS inspection requires the address form (Squid 7 on
+  # OpenBSD, see README). Do not configure http_port in squid.conf.
+  listen: "3128"
+  # Written as shutdown_lifetime: how long Squid waits for open connections
+  # when it is stopped. Bounds the restart after a change of the proxy port
+  # or the certificate mode (Squid's own default is 30s). Whole seconds.
+  shutdown_lifetime: 3s
+
+logs:
+  poll_interval: 1s
+  batch_size: 500
+  batch_interval: 1s
+  max_line_bytes: 65536
+  read_existing_on_first_run: false
+  retention_days: 30       # [settings]
+  retention_interval: 1h
+
+tls_inspection:            # enabled, mode: [settings]
+  # Switch and certificate mode are set in the web interface (page "TLS
+  # inspection"). TLS inspection takes effect only when it is switched on, the
+  # certificate of the selected mode is usable and squid.listen names an IP
+  # address; otherwise patchGate writes a plain http_port, no ssl_bump rules,
+  # and every TLS connection is passed through.
+  enabled: false
+  # Certificate mode:
+  #   manual   - cert_file/key_file placed by the administrator
+  #   csr      - key and CSR created in the web interface, signed by your PKI
+  #   local_ca - own root CA created in the web interface
+  mode: manual
+  port_name: sg_bump       # name= of the generated ssl-bump http_port
+  # Files of the manual mode. key_file empty: the key is in cert_file.
+  cert_file: /etc/squid/ssl/proxy-ca.pem
+  key_file: ""
+  # Files of the modes csr and local_ca, in dir/csr and dir/local_ca
+  # (root:_squid 0750, created by the helper).
+  dir: /etc/squid/ssl
+  # The web interface manages the certificates through this binary, run as
+  # root via doas ("patchgate tls <action>", see install.sh). The private
+  # keys are never readable by _patchgate.
+  helper: /usr/local/bin/patchgate
+  squid_user: _squid       # owner of the key files
+  cert_db: /var/squid/ssl_db  # cache of generated certificates, cleared on CA change
+  cert_db_size: 16MB
+  certgen: /usr/local/libexec/squid/security_file_certgen
+  certgen_children: 5      # sslcrtd_children (1-32)
+  cert_mem_cache_size: 16MB  # dynamic_cert_mem_cache_size of the http_port
+  ca_bundle: /etc/ssl/cert.pem  # tls_outgoing_options cafile= (server certificates)
+  rcctl: /usr/sbin/rcctl
+  squid_service: squid
+  status_interval: 1h      # certificate check; inspection stops when it expires
+
+ports:
+  # Initial port table, written once into the database on the first start.
+  # Afterwards the table is maintained in the UI ("Ports & protocols").
+  # protocol: http (plain HTTP), https (CONNECT, may be decrypted),
+  #           ftp (ftp:// URLs fetched by Squid), tunnel (CONNECT, never decrypted)
+  seed:
+    - {port: 80, protocol: http}
+    - {port: 443, protocol: https}
+    - {port: 21, protocol: ftp}
+
+stats:                     # hourly aggregates for the dashboard
+  retention_days: 365      # [settings]; kept independently of logs.retention_days
+  retention_interval: 1h
+  ranges: [24h, 168h, 720h] # quick ranges, whole hours; the first is the default
+  top_n: 10                # rows per top list (max. 100)
+
+dns:
+  resolver: 127.0.0.1:53 # [settings]; DNS server for the PTR names of clients (local unbound)
+  timeout: 2s
+  min_ttl: 5m
+  max_ttl: 24h
+  negative_ttl: 15m
+  queue_size: 1024
+
+# Daily notification e-mail. Recipients, time, events and text are set
+# under Settings > Notifications; here only the delivery. patchGate hands
+# the mail to the local smtpd without authentication or TLS; smtpd relays it.
+mail:
+  smtp: 127.0.0.1:25
+  timeout: 30s
+  check_interval: 5m       # how often the summary checks whether it is due
+
+rules:                     # ttl_choices, default_ttl, max_custom_ttl: [settings]
+  expiry_check_interval: 30s
+  ttl_choices: [1h, 24h, 168h]
+  default_ttl: 0s        # 0s = permanent; otherwise one of ttl_choices
+  max_custom_ttl: 8760h
+
+clients:                   # [settings]
+  auto_create: true      # create clients for every IP seen in the access log
+
+ui:                        # all but locales_dir: [settings]
+  default_language: de   # de or en, or any language from locales_dir
+  locales_dir: ""        # optional directory with additional <lang>.json files
+  timezone: Local
+  page_size: 100
+  live_rows: 200
+
+auth:                      # min_password_length: [settings]
+  realm: patchGate
+  bcrypt_cost: 12
+  min_password_length: 12
+  cache_ttl: 5m
+  failure_delay: 1s
+  max_concurrent_checks: 4
+
+presets:
+  seed_file: ""          # optional YAML replacing the built-in default presets (each preset is created once)
+
+sandbox:
+  enabled: true          # pledge(2)/unveil(2) on OpenBSD
+
+modules: {}
+#  example:
+#    enabled: true
+#    settings: {}

@@ -1,0 +1,71 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+<header class="log-head">
+  <h1>{{.L.T "nav.rules"}}</h1>
+  <div class="head-actions">
+    <a class="button" href="/rules/report.pdf" title="{{.L.T "report.export_hint"}}">{{.L.T "report.export"}}</a>
+  </div>
+</header>
+<form class="filters" method="get" action="/rules">
+  <label>{{.L.T "log.client"}}
+    <select name="client">
+      <option value="0">–</option>
+      {{range .Data.Clients}}<option value="{{.ID}}"{{if eq .ID $.Data.Filter.ClientID}} selected{{end}}>{{.DisplayName}} ({{.Address}})</option>{{end}}
+    </select>
+  </label>
+  <label>{{.L.T "group.label"}}
+    <select name="group">
+      <option value="0">–</option>
+      {{range .Data.Groups}}<option value="{{.ID}}"{{if eq .ID $.Data.Filter.GroupID}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </label>
+  <label>{{.L.T "log.search"}} <input type="search" name="q" value="{{.Data.Filter.Search}}" maxlength="200"></label>
+  <button>{{.L.T "action.filter"}}</button>
+</form>
+
+<h2>{{.L.T "rules.single"}}</h2>
+{{if .Data.Rules}}
+<table class="rule-list">
+  <thead><tr><th>{{.L.T "rules.target"}}</th><th>{{.L.T "rule.kind"}}</th><th>{{.L.T "rule.value"}}</th><th>{{.L.T "rule.ttl"}}</th><th>{{.L.T "rule.created"}}</th><th></th></tr></thead>
+  <tbody>
+  {{range .Data.Rules}}
+    <tr>
+      <td>{{if .Target.IsGroup}}<a href="/groups/{{.Target.GroupID}}">{{$.L.T "group.label"}}: {{.Target.Name}}</a>{{else}}<a href="/clients/{{.Target.ClientID}}">{{.Target.Name}}</a>{{end}}</td>
+      <td>{{$.L.T (printf "kind.%s" .Kind)}}</td>
+      <td>{{template "rulevalue" .}}{{if .TLSBump}} <span class="badge tls-bump" title="{{$.L.T "tls.always_title"}}">{{$.L.T "tls.always_badge"}}</span>{{end}}</td>
+      <td>{{if .Permanent}}{{$.L.T "ttl.permanent"}}{{else}}{{$.L.T "rule.until"}} {{datetime .ExpiresAt}}{{end}}</td>
+      <td>{{datetime .CreatedAt}} · {{.CreatedBy}}</td>
+      <td class="actions">{{if $.User.IsAdmin}}
+        <form method="post" action="/rules/{{.ID}}/delete" data-confirm="{{$.L.T "confirm.revoke"}}">{{template "csrf" $}}
+          <input type="hidden" name="return_to" value="{{$.Data.ReturnTo}}">
+          <button class="danger">{{$.L.T "action.revoke"}}</button>
+        </form>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="empty">{{.L.T "rule.none"}}</p>{{end}}
+
+<h2>{{.L.T "rules.assignments"}}</h2>
+{{if .Data.Assignments}}
+<table class="rule-list">
+  <thead><tr><th>{{.L.T "rules.target"}}</th><th>{{.L.T "preset.label"}}</th><th>{{.L.T "rule.created"}}</th><th></th></tr></thead>
+  <tbody>
+  {{range .Data.Assignments}}
+    <tr>
+      <td>{{if .Target.IsGroup}}<a href="/groups/{{.Target.GroupID}}">{{$.L.T "group.label"}}: {{.Target.Name}}</a>{{else}}<a href="/clients/{{.Target.ClientID}}">{{.Target.Name}}</a>{{end}}</td>
+      <td><a href="/presets/{{.PresetID}}">{{.PresetName}}</a></td>
+      <td>{{datetime .CreatedAt}} · {{.CreatedBy}}</td>
+      <td class="actions">{{if $.User.IsAdmin}}
+        <form method="post" action="/assignments/{{.ID}}/delete" data-confirm="{{$.L.T "confirm.revoke"}}">{{template "csrf" $}}
+          <input type="hidden" name="return_to" value="{{$.Data.ReturnTo}}">
+          <button class="danger">{{$.L.T "action.revoke"}}</button>
+        </form>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p class="empty">{{.L.T "rules.no_assignments"}}</p>{{end}}
+{{end}}
