@@ -197,6 +197,7 @@ func (a *application) build(ctx context.Context) error {
 		Modules: a.modules, Renderer: renderer, Auth: auth, CSRF: csrf, Logo: logo, Logger: a.logger, Listener: a.web,
 		Version: version, Hostname: hostname,
 	})
+	httpServer.RegisterOnShutdown(server.CloseStreams)
 	handler, err := server.Handler()
 	if err != nil {
 		return err

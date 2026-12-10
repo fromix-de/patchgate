@@ -215,12 +215,19 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 	controller := http.NewResponseController(w)
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.WriteHeader(http.StatusOK)
+	// Send the headers at once, so that the browser sees the stream as open
+	// before the first row or keepalive.
+	if err := controller.Flush(); err != nil {
+		return
+	}
 	heartbeat := time.NewTicker(s.conf().HTTP.EventHeartbeat)
 	defer heartbeat.Stop()
 	for {
 		var message strings.Builder
 		select {
 		case <-r.Context().Done():
+			return
+		case <-s.closing:
 			return
 		case <-heartbeat.C:
 			message.WriteString(": keepalive\n\n")

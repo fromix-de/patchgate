@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"sync"
 	"time"
 
 	"github.com/fromix-de/patchgate/internal/config"
@@ -82,6 +83,10 @@ type Server struct {
 	realm          string
 	trustedProxies map[netip.Addr]struct{}
 	now            func() time.Time
+	// closing is closed when the HTTP server shuts down, so that event
+	// streams end instead of holding the shutdown until its timeout.
+	closing   chan struct{}
+	closeOnce sync.Once
 }
 
 // NewServer creates the server.
@@ -114,7 +119,14 @@ func NewServer(deps Deps) *Server {
 		realm:          deps.Config.Auth.Realm,
 		trustedProxies: trusted,
 		now:            time.Now,
+		closing:        make(chan struct{}),
 	}
+}
+
+// CloseStreams ends all open event streams. It is meant for
+// http.Server.RegisterOnShutdown; ordinary requests are not affected.
+func (s *Server) CloseStreams() {
+	s.closeOnce.Do(func() { close(s.closing) })
 }
 
 // conf returns the configuration with the current settings.

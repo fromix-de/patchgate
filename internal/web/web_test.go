@@ -40,6 +40,7 @@ func (nopController) Reconfigure(context.Context) error { return nil }
 
 type testEnv struct {
 	handler http.Handler
+	server  *Server
 	store   *store.Store
 	csrf    *CSRF
 	layout  squidconf.Layout
@@ -189,6 +190,7 @@ func newTestEnvWith(t *testing.T, adjust func(*config.Config)) *testEnv {
 		PTR:      ingest.NewPTRWorker(func() dnsptr.Resolver { return dnsptr.Resolver{Server: "127.0.0.1:53", Timeout: time.Second} }, db, ingest.PTRSettings{QueueSize: 1}, logger),
 		Modules:  modules, Renderer: renderer, Auth: auth, CSRF: env.csrf, Logger: logger, Listener: env.listener,
 	})
+	env.server = server
 	if env.handler, err = server.Handler(); err != nil {
 		t.Fatal(err)
 	}
