@@ -30,6 +30,7 @@
     <a class="account" href="/account">{{.User.Username}}<span>{{.L.T (printf "role.%s" .User.Role)}}</span></a>
     <button type="button" class="theme-toggle" data-theme-toggle
       data-label-auto="{{.L.T "theme.auto"}}" data-label-light="{{.L.T "theme.light"}}" data-label-dark="{{.L.T "theme.dark"}}">{{.L.T "theme.label"}}: {{.L.T (printf "theme.%s" (or .Theme "auto"))}}</button>
+    {{with .Version}}<span class="app-version">{{$.L.T "app.version" .}}</span>{{end}}
   </div>
   </div>
 </aside>

@@ -262,6 +262,7 @@
   "nav.section.policy": "Richtlinie",
   "nav.section.system": "System",
   "nav.section.modules": "Module",
+  "app.version": "Version %s",
   "theme.label": "Darstellung",
   "theme.auto": "wie System",
   "theme.light": "hell",

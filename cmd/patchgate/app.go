@@ -121,7 +121,7 @@ func (a *application) build(ctx context.Context) error {
 
 	var applier *policy.Applier
 	renderer, err := web.NewRenderer(web.RendererSettings{
-		Live: live, HasLogo: len(logo) > 0, TLSActive: gate.Active,
+		Live: live, HasLogo: len(logo) > 0, TLSActive: gate.Active, Version: version,
 	}, catalog, csrf, func() policy.Status { return applier.Status() }, a.logger)
 	if err != nil {
 		return err

@@ -70,6 +70,7 @@ type Page struct {
 	Content   template.HTML // pre-rendered, auto-escaped module content
 	TLS       bool          // TLS inspection is enabled
 	Protocols []string      // port protocols for override fields
+	Version   string        // version of the running program
 }
 
 // Renderer executes templates inside the common layout.
@@ -80,6 +81,7 @@ type Renderer struct {
 	live      *settings.Live
 	hasLogo   bool
 	tlsActive func() bool
+	version   string
 	status    func() policy.Status
 	logger    *slog.Logger
 	navMu     sync.RWMutex
@@ -95,6 +97,8 @@ type RendererSettings struct {
 	// TLSActive reports whether TLS inspection is in effect; it can change
 	// at runtime.
 	TLSActive func() bool
+	// Version is the version of the running program.
+	Version string
 }
 
 // coreNav is the side menu. Modules get a section of their own.
@@ -149,6 +153,7 @@ func NewRenderer(options RendererSettings, catalog *i18n.Catalog, csrf *CSRF, st
 		live:      options.Live,
 		hasLogo:   options.HasLogo,
 		tlsActive: options.TLSActive,
+		version:   options.Version,
 		status:    status,
 		logger:    logger,
 	}
@@ -285,6 +290,7 @@ func (r *Renderer) page(req *http.Request, titleKey string, data any) Page {
 		Data:      data,
 		TLS:       r.tlsActive(),
 		Protocols: rule.Protocols,
+		Version:   r.version,
 	}
 }
 

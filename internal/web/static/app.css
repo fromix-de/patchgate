@@ -195,6 +195,7 @@ a:hover { color: var(--accent-strong); text-decoration: underline; }
 .account span { color: var(--side-muted); font-size: 0.8rem; }
 .theme-toggle { background: transparent; color: var(--side-text); border: 1px solid var(--side-line); text-align: left; font-size: 0.85rem; }
 .theme-toggle:hover { background: var(--side-hover); color: var(--side-strong); }
+.app-version { color: var(--side-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
 .main { flex: 999 1 560px; min-width: 0; padding: 1.5rem 2rem 2.5rem; }
 .main:focus { outline: none; }

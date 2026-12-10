@@ -168,7 +168,7 @@ func newTestEnvWith(t *testing.T, adjust func(*config.Config)) *testEnv {
 	}
 	applier := policy.NewApplier(db, squidconf.NewWriter(env.layout, nopController{}), env.layout,
 		options, modules.SquidDirectives, restart, logger)
-	renderer, err := NewRenderer(RendererSettings{Live: env.live, TLSActive: gate.Active},
+	renderer, err := NewRenderer(RendererSettings{Live: env.live, TLSActive: gate.Active, Version: "1.2.3"},
 		catalog, env.csrf, applier.Status, logger)
 	if err != nil {
 		t.Fatal(err)
@@ -382,4 +382,15 @@ func newTLSTestEnv(t *testing.T) *testEnv {
 	}
 	env.certCalls = nil
 	return env
+}
+
+func TestLayoutShowsVersion(t *testing.T) {
+	env := newTestEnv(t)
+	response := env.do(t, http.MethodGet, "/", &env.viewer, nil, nil)
+	if response.Code != http.StatusOK {
+		t.Fatalf("overview: %d", response.Code)
+	}
+	if want := `<span class="app-version">Version 1.2.3</span>`; !strings.Contains(response.Body.String(), want) {
+		t.Errorf("layout misses %s", want)
+	}
 }
