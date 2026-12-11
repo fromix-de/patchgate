@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -14,7 +13,6 @@ import (
 	"time"
 
 	"github.com/fromix-de/patchgate/internal/config"
-	"github.com/fromix-de/patchgate/internal/tlscert"
 )
 
 // webServer serves the web interface on one listener at a time. Rebind
@@ -145,11 +143,4 @@ func samePort(address net.Addr, listen string) bool {
 	}
 	_, port, err := net.SplitHostPort(config.ListenAddress(listen))
 	return err == nil && port == strconv.Itoa(tcp.Port)
-}
-
-// webTLSConfig is the TLS configuration of the web interface. The
-// certificate comes from certificates, so that it can be replaced while
-// the server runs.
-func webTLSConfig(certificates *tlscert.WebStore) *tls.Config {
-	return &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: certificates.GetCertificate}
 }

@@ -1,6 +1,7 @@
 package tlscert
 
 import (
+	"bytes"
 	"crypto/tls"
 	"net/netip"
 	"os"
@@ -120,5 +121,76 @@ func TestWebStoreDiscardAndReload(t *testing.T) {
 	}
 	if err := store.Reload(); err != nil || servedFingerprint(t, store) == before {
 		t.Fatalf("reload: %v", err)
+	}
+}
+
+// handshake connects to address with cache and returns whether the session
+// was resumed and the certificate the client sees.
+func handshake(t *testing.T, address string, cache tls.ClientSessionCache) (bool, []byte) {
+	t.Helper()
+	conn, err := tls.Dial("tcp", address, &tls.Config{InsecureSkipVerify: true, ClientSessionCache: cache})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	// Reading receives the session ticket the server sends after the
+	// handshake (TLS 1.3).
+	if _, err := conn.Read(make([]byte, 1)); err != nil {
+		t.Fatal(err)
+	}
+	state := conn.ConnectionState()
+	return state.DidResume, state.PeerCertificates[0].Raw
+}
+
+func TestWebStoreRefusesSessionsAfterCertificateChange(t *testing.T) {
+	store, _ := newTestWebStore(t)
+	listener, err := tls.Listen("tcp", "127.0.0.1:0", store.TLSConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			_, _ = conn.Write([]byte("x"))
+			_ = conn.Close()
+		}
+	}()
+	cache := tls.NewLRUClientSessionCache(4)
+	address := listener.Addr().String()
+	if resumed, _ := handshake(t, address, cache); resumed {
+		t.Fatal("first connection resumed")
+	}
+	if resumed, _ := handshake(t, address, cache); !resumed {
+		t.Fatal("unchanged certificate: session not resumed")
+	}
+
+	other := t.TempDir()
+	certFile, keyFile := filepath.Join(other, "webui.crt"), filepath.Join(other, "webui.key")
+	replacement, _, err := WebCertificate(certFile, keyFile, []string{"proxy02"}, nil, testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for source, target := range map[string]string{certFile: store.certFile, keyFile: store.keyFile} {
+		data, err := os.ReadFile(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(target, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := store.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	resumed, served := handshake(t, address, cache)
+	if resumed {
+		t.Error("session from before the certificate change was resumed")
+	}
+	if !bytes.Equal(served, replacement.Certificate[0]) {
+		t.Error("client does not see the new certificate")
 	}
 }

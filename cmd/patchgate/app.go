@@ -188,7 +188,7 @@ func (a *application) build(ctx context.Context) error {
 			return err
 		}
 		webCerts = tlscert.NewWebStore(cfg.HTTP.CertFile, cfg.HTTP.KeyFile, certificate)
-		httpServer.TLSConfig = webTLSConfig(webCerts)
+		httpServer.TLSConfig = webCerts.TLSConfig()
 	}
 	a.web = newWebServer(httpServer, cfg.HTTP.TLS, cfg.HTTP.ShutdownTimeout, a.logger)
 

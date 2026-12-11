@@ -1,6 +1,7 @@
 package tlscert
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
@@ -11,6 +12,7 @@ import (
 	"net/netip"
 	"os"
 	"slices"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -26,7 +28,10 @@ const maxWebNames = 20
 type WebStore struct {
 	certFile, keyFile string
 	current           atomic.Pointer[tls.Certificate]
-	mu                sync.Mutex // serialises changes of the files
+	// generation counts certificate changes; TLS sessions carry it, so
+	// that sessions from before a change are not resumed.
+	generation atomic.Uint64
+	mu         sync.Mutex // serialises changes of the files
 }
 
 // NewWebStore returns a store that serves certificate, which was loaded
@@ -41,6 +46,41 @@ func NewWebStore(certFile, keyFile string, certificate tls.Certificate) *WebStor
 // tls.Config.
 func (s *WebStore) GetCertificate(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 	return s.current.Load(), nil
+}
+
+// serve puts certificate in use. Sessions created before are no longer
+// resumed, so that every new connection receives the new certificate.
+func (s *WebStore) serve(certificate *tls.Certificate) {
+	s.current.Store(certificate)
+	s.generation.Add(1)
+}
+
+func (s *WebStore) generationTag() []byte {
+	return []byte("patchgate-certificate-generation=" + strconv.FormatUint(s.generation.Load(), 10))
+}
+
+// TLSConfig returns the TLS configuration of the web interface. It serves
+// the current certificate and refuses to resume TLS sessions from before
+// a certificate change: a resumed session sends no certificate, and the
+// browser would keep showing the previous one.
+func (s *WebStore) TLSConfig() *tls.Config {
+	config := &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: s.GetCertificate}
+	config.WrapSession = func(state tls.ConnectionState, session *tls.SessionState) ([]byte, error) {
+		session.Extra = append(session.Extra, s.generationTag())
+		return config.EncryptTicket(state, session)
+	}
+	config.UnwrapSession = func(identity []byte, state tls.ConnectionState) (*tls.SessionState, error) {
+		session, err := config.DecryptTicket(identity, state)
+		if err != nil || session == nil {
+			return session, err
+		}
+		current := s.generationTag()
+		if !slices.ContainsFunc(session.Extra, func(extra []byte) bool { return bytes.Equal(extra, current) }) {
+			return nil, nil // full handshake with the current certificate
+		}
+		return session, nil
+	}
+	return config
 }
 
 func (s *WebStore) pendingKeyFile() string { return s.keyFile + ".pending" }
@@ -183,7 +223,7 @@ func (s *WebStore) Install(upload []byte, now time.Time) error {
 	if err := os.Rename(s.pendingKeyFile(), s.keyFile); err != nil {
 		return fmt.Errorf("install key (the certificate file is already replaced, restore %s.bak): %w", s.certFile, err)
 	}
-	s.current.Store(&certificate)
+	s.serve(&certificate)
 	return removeIfExists(s.pendingCSRFile())
 }
 
@@ -242,7 +282,7 @@ func (s *WebStore) Reload() error {
 	if err != nil {
 		return err
 	}
-	s.current.Store(&certificate)
+	s.serve(&certificate)
 	return nil
 }
 

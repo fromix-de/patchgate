@@ -90,6 +90,11 @@ func (s *Server) handleWebCertificate(w http.ResponseWriter, r *http.Request) {
 	if err := s.audit(r.Context(), s.store.Q(), r, "webcert."+action, details); err != nil {
 		s.logger.Error("audit failed", "error", err)
 	}
+	if action == "install" || action == "reload" {
+		// The browser keeps its connection, which still carries the previous
+		// certificate. Closing it makes the redirect use a new connection.
+		w.Header().Set("Connection", "close")
+	}
 	redirect(w, r, "/settings?tab=web", "webcert_"+action)
 }
 

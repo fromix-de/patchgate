@@ -118,7 +118,11 @@ func TestWebCertificateCSR(t *testing.T) {
 	if download := env.do(t, http.MethodGet, "/settings/web/certificate/csr", &env.admin, nil, nil); download.Code != http.StatusNotFound {
 		t.Fatalf("download after discard: %d", download.Code)
 	}
-	expectFlash(t, env.post(t, "/settings/web/certificate/reload", url.Values{}), "ok=webcert_reload")
+	reload := env.post(t, "/settings/web/certificate/reload", url.Values{})
+	expectFlash(t, reload, "ok=webcert_reload")
+	if reload.Header().Get("Connection") != "close" {
+		t.Error("reload keeps the connection with the previous certificate open")
+	}
 	if response := env.do(t, http.MethodPost, "/settings/web/certificate/csr", &env.viewer, form, nil); response.Code != http.StatusForbidden {
 		t.Fatalf("viewer: %d", response.Code)
 	}
