@@ -54,6 +54,7 @@ CONFIG=${CONFIG_DIR}/config.yaml
 CONFIG_EXAMPLE=${CONFIG_DIR}/config.example.yaml
 SETTINGS_DIR=${CONFIG_DIR}/settings
 DB_DIR=/var/db/patchgate
+BACKUP_NIGHTLY_DIR=/var/db/patchgate-backups
 DATABASE=${DB_DIR}/patchgate.db
 WEB_CERT=${DB_DIR}/webui.crt
 CONF_DIR=/etc/squid/conf.d
@@ -242,6 +243,7 @@ install_files() {
 	# service needs a directory of its own; config.yaml stays root-owned.
 	install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0750 "$SETTINGS_DIR"
 	install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0750 "$DB_DIR"
+	install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0700 "$BACKUP_NIGHTLY_DIR"
 	install -d -o "$SERVICE_USER" -g "$SQUID_GROUP" -m 0755 "$CONF_DIR"
 	install -d -o "$SERVICE_USER" -g "$SQUID_GROUP" -m 0755 "$WHITELIST_DIR"
 	if [ ! -f "$CONF_FILE" ]; then

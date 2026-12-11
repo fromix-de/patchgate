@@ -29,7 +29,7 @@ type NotifyValues struct {
 var NotifyEvents = []string{
 	"new_hosts",
 	"block_spike", "fan_out", "ip_destinations", "unusual_hour", "denied_ports", "silent_hosts",
-	"certificate", "squid_config", "squid_restart", "tls_inactive", "cert_helper",
+	"certificate", "squid_config", "squid_restart", "tls_inactive", "cert_helper", "backup",
 }
 
 // NotifyPlaceholders are the placeholders of subject and body.
@@ -38,9 +38,6 @@ var NotifyPlaceholders = []string{
 	"count", "count_hosts", "count_anomalies", "count_system",
 	"new_hosts", "anomalies", "system_events", "events",
 }
-
-// NotifyTimeLayout is the layout of NotifyValues.Time.
-const NotifyTimeLayout = "15:04"
 
 // Limits of the notification values.
 const (
@@ -65,7 +62,7 @@ func (n NotifyValues) Selected(event string) bool {
 
 // Validate checks the notification settings.
 func (n NotifyValues) Validate() error {
-	if _, err := time.Parse(NotifyTimeLayout, n.Time); err != nil {
+	if _, err := time.Parse(ClockLayout, n.Time); err != nil {
 		return fmt.Errorf("notifications.time must be HH:MM: %q", n.Time)
 	}
 	if n.Enabled && len(n.Recipients) == 0 {

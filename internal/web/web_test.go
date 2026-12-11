@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fromix-de/patchgate/internal/backup"
 	"github.com/fromix-de/patchgate/internal/config"
 	"github.com/fromix-de/patchgate/internal/dnsptr"
 	"github.com/fromix-de/patchgate/internal/entitlement"
@@ -57,6 +58,7 @@ type testEnv struct {
 	// listener records moves of the web interface.
 	listener *fakeListener
 	webCerts *tlscert.WebStore
+	backups  *backup.Service
 	// mails records the e-mails sent; mailErr makes delivery fail.
 	mails    []sentMail
 	mailErr  error
@@ -183,12 +185,13 @@ func newTestEnvWith(t *testing.T, adjust func(*config.Config)) *testEnv {
 	env.webCerts = tlscert.NewWebStore(filepath.Join(certDir, "webui.crt"), filepath.Join(certDir, "webui.key"), webCert)
 	env.notifier = &notify.Service{Store: db, Live: env.live, Catalog: catalog, Mailer: testMailer{env},
 		Hostname: "proxy01", Logger: logger, Now: time.Now}
+	env.backups = &backup.Service{Store: db, Live: env.live, Dir: t.TempDir(), Logger: logger, Now: time.Now}
 	server := NewServer(Deps{
 		Config: cfg, Live: env.live, Certificates: env.certs, WebCertificates: env.webCerts, TLS: gate, Store: db, Applier: applier, Catalog: catalog,
-		Notifier: env.notifier,
-		Broker:   events.NewBroker[[]ingest.View](4),
-		PTR:      ingest.NewPTRWorker(func() dnsptr.Resolver { return dnsptr.Resolver{Server: "127.0.0.1:53", Timeout: time.Second} }, db, ingest.PTRSettings{QueueSize: 1}, logger),
-		Modules:  modules, Renderer: renderer, Auth: auth, CSRF: env.csrf, Logger: logger, Listener: env.listener,
+		Notifier: env.notifier, Backups: env.backups,
+		Broker:  events.NewBroker[[]ingest.View](4),
+		PTR:     ingest.NewPTRWorker(func() dnsptr.Resolver { return dnsptr.Resolver{Server: "127.0.0.1:53", Timeout: time.Second} }, db, ingest.PTRSettings{QueueSize: 1}, logger),
+		Modules: modules, Renderer: renderer, Auth: auth, CSRF: env.csrf, Logger: logger, Listener: env.listener,
 	})
 	env.server = server
 	if env.handler, err = server.Handler(); err != nil {

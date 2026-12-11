@@ -44,7 +44,7 @@ func notifyGroups() []notifyGroup {
 
 func isSystemEvent(key string) bool {
 	switch key {
-	case store.EventSquidConfig, store.EventSquidRestart, store.EventTLSInactive, store.EventCertHelper, store.EventCertExpiry:
+	case store.EventSquidConfig, store.EventSquidRestart, store.EventTLSInactive, store.EventCertHelper, store.EventCertExpiry, store.EventBackup:
 		return true
 	}
 	return false

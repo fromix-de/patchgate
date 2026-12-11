@@ -200,6 +200,47 @@
 {{template "tlstab" .}}
 
 {{else if eq $d.Tab "backup"}}
+{{$b := $v.Backup}}
+{{with $d.BackupError}}<div class="flash error" role="alert">{{$.L.T "backup.failed"}} <span class="mono">{{.}}</span></div>{{end}}
+<form method="post" action="/settings/backup/schedule" class="card settings-card">{{template "csrf" .}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "backup.nightly"}}<span class="note">{{.L.T "backup.nightly_hint"}}</span></th></tr>
+      <tr><th scope="row"><label for="backup_enabled">{{.L.T "backup.enabled"}}</label></th>
+        <td><input type="checkbox" id="backup_enabled" name="enabled" value="1"{{if $b.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="backup_time">{{.L.T "backup.time"}}</label><span class="note">{{.L.T "backup.time_hint" $v.UI.Timezone}}</span></th>
+        <td><input type="time" id="backup_time" name="time" value="{{$b.Time}}" required></td></tr>
+      <tr><th scope="row"><label for="backup_keep">{{.L.T "backup.keep"}}</label><span class="note">{{.L.T "backup.keep_hint"}}</span></th>
+        <td><input type="number" id="backup_keep" name="keep" value="{{$b.Keep}}" min="1" max="{{$d.BackupKeepMax}}" required></td></tr>
+      <tr><th scope="row">{{.L.T "backup.directory"}}<span class="note">{{.L.T "backup.directory_hint"}}</span></th>
+        <td class="mono">{{$d.BackupDir}}</td></tr>
+    </tbody>
+  </table>
+  <div class="save-bar">
+    <p class="hint">{{.L.T "settings.file_hint" $d.Path}}</p>
+    <button class="primary">{{.L.T "action.save"}}</button>
+  </div>
+</form>
+
+<section class="card settings-card">
+  <h2>{{.L.T "backup.stored"}}</h2>
+  {{with $d.BackupListError}}<p class="hint warn-text">{{$.L.T "backup.list_failed"}} <span class="mono">{{.}}</span></p>
+  {{else}}{{if $d.BackupFiles}}
+  <div class="table-wrap">
+  <table class="compact">
+    <thead><tr><th>{{.L.T "backup.col.file"}}</th><th>{{.L.T "backup.col.created"}}</th><th class="num">{{.L.T "backup.col.size"}}</th><th></th></tr></thead>
+    <tbody>
+    {{range $d.BackupFiles}}
+      <tr><td class="mono">{{.Name}}</td><td class="nowrap">{{datetime .Created}}</td><td class="num nowrap">{{count $.L (kilobytes .Size)}} KB</td>
+        <td class="actions"><a class="button" href="/settings/backup/files/{{.Name}}" download>{{$.L.T "backup.download"}}</a></td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="empty">{{.L.T "backup.none"}}</p>{{end}}{{end}}
+</section>
+
 <form method="post" action="/settings/backup" class="card settings-card">{{template "csrf" .}}
   <table class="props">
     <colgroup><col class="key"><col></colgroup>

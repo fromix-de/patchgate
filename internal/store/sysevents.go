@@ -14,6 +14,7 @@ const (
 	EventTLSInactive  = "tls_inactive"  // TLS inspection is switched on but not in effect
 	EventCertHelper   = "cert_helper"   // the certificate helper did not answer
 	EventCertExpiry   = "certificate"   // the TLS certificate expires soon
+	EventBackup       = "backup"        // the nightly backup failed
 )
 
 // Details of EventTLSInactive: why TLS inspection is not in effect.

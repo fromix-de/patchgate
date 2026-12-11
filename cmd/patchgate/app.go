@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fromix-de/patchgate/internal/backup"
 	"github.com/fromix-de/patchgate/internal/config"
 	"github.com/fromix-de/patchgate/internal/dnsptr"
 	"github.com/fromix-de/patchgate/internal/entitlement"
@@ -48,6 +49,7 @@ type application struct {
 	store    *store.Store
 	applier  *policy.Applier
 	notifier *notify.Service
+	backups  *backup.Service
 	certs    *tlscert.Client
 	gate     *tlscert.Gate
 	modules  *module.Set
@@ -159,6 +161,7 @@ func (a *application) build(ctx context.Context) error {
 		Store: a.store, Live: live, Catalog: catalog, Hostname: hostname, Logger: a.logger, Now: time.Now,
 		Mailer: notify.SMTP{Addr: cfg.Mail.SMTP, Timeout: cfg.Mail.Timeout, Hello: hostname},
 	}
+	a.backups = &backup.Service{Store: a.store, Live: live, Dir: cfg.Database.BackupDir, Logger: a.logger, Now: time.Now}
 
 	broker := events.NewBroker[[]ingest.View](cfg.HTTP.MaxEventStreams)
 	resolver := func() dnsptr.Resolver {
@@ -193,7 +196,7 @@ func (a *application) build(ctx context.Context) error {
 	a.web = newWebServer(httpServer, cfg.HTTP.TLS, cfg.HTTP.ShutdownTimeout, a.logger)
 
 	server := web.NewServer(web.Deps{
-		Config: cfg, Live: live, Certificates: a.certs, WebCertificates: webCerts, TLS: gate, Store: a.store, Applier: applier, Notifier: a.notifier, Catalog: catalog, Broker: broker, PTR: a.ptr,
+		Config: cfg, Live: live, Certificates: a.certs, WebCertificates: webCerts, TLS: gate, Store: a.store, Applier: applier, Notifier: a.notifier, Backups: a.backups, Catalog: catalog, Broker: broker, PTR: a.ptr,
 		Modules: a.modules, Renderer: renderer, Auth: auth, CSRF: csrf, Logo: logo, Logger: a.logger, Listener: a.web,
 		Version: version, Hostname: hostname,
 	})
@@ -263,6 +266,11 @@ func (a *application) sandboxPaths() []sandbox.Path {
 		{Path: cfg.Path, Permissions: "r"},
 		{Path: cfg.TLS.Helper, Permissions: "x"},
 	}
+	// A missing directory cannot be unveiled; the nightly backup then
+	// reports the missing directory instead of stopping the service.
+	if _, err := os.Stat(cfg.Database.BackupDir); err == nil {
+		paths = append(paths, sandbox.Path{Path: cfg.Database.BackupDir, Permissions: "rwc"})
+	}
 	if cfg.HTTP.TLS {
 		// The certificate of the web interface is replaced at runtime.
 		paths = append(paths, sandbox.Path{Path: path.Dir(cfg.HTTP.CertFile), Permissions: "rwc"},
@@ -270,6 +278,10 @@ func (a *application) sandboxPaths() []sandbox.Path {
 	}
 	return append(paths, a.modules.SandboxPaths()...)
 }
+
+// backupCheckInterval is how often the nightly backup checks whether its
+// time of day has passed.
+const backupCheckInterval = time.Minute
 
 // anomalyCheckInterval is how often the indicators are evaluated to end
 // acknowledgements of hosts that are no longer flagged. The indicators work
@@ -307,6 +319,9 @@ func (a *application) run(ctx context.Context) error {
 		},
 		"notify": func(ctx context.Context) error {
 			return jobs.Every(ctx, a.cfg.Mail.CheckInterval, a.logger, "notify", a.notifier.Run)
+		},
+		"backup": func(ctx context.Context) error {
+			return jobs.Every(ctx, backupCheckInterval, a.logger, "backup", a.backups.Run)
 		},
 		"http": a.web.Run,
 	}

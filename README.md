@@ -81,7 +81,9 @@ windows still have capacity. New servers can schedule their patch runs in these 
 - Administrator and viewer roles, audit log of all changes.
 - Approval report as PDF for audits: allow lists in use and the reachable destinations of
   every host.
-- Backup as download, sandbox with pledge and unveil, doas restricted to fixed commands.
+- Backup as download and automatically every night; the time and the number of backups
+  kept are set in the web interface.
+- Sandbox with pledge and unveil, doas restricted to fixed commands.
 - User interface in German and English, light and dark colour scheme.
 
 ## Screenshots
@@ -124,7 +126,8 @@ The recommendation doubles processor and memory to provide headroom for load pea
   0.3 KB per request including statistics; Squid's access.log takes about 110 bytes per
   request. The live log is kept for 30 days by default (`logs.retention_days`), the hourly
   statistics for 365 days. In addition, every update creates a backup under
-  `/var/backups/patchgate` that contains the database.
+  `/var/backups/patchgate`, and the nightly backups are kept under
+  `/var/db/patchgate-backups` (seven by default). Both contain the database.
 
 | Requests per day | Database at 30 days retention | access.log per day |
 |---|---|---|
@@ -150,6 +153,8 @@ SHA256 checksum and asks for the address and port of the web interface, the prox
 address, the handling of an existing `squid.conf` and the administrator account.
 Afterwards the web interface is available at `https://<address>:8443`. For details see
 [Installation on OpenBSD](#installation-on-openbsd).
+
+An update to the current release uses the same commands, see [Update](#update).
 
 ## Architecture
 
@@ -394,12 +399,32 @@ Under Settings › Notifications a daily summary by e-mail can be enabled.
 
 ### Backup and restore
 
-Settings › Backup downloads a `tar.gz` archive:
+A backup is a `tar.gz` archive with the following content:
 
 - `patchgate.db`, a consistent copy made with `VACUUM INTO`
 - `config.yaml`
 - `settings.yaml`
 - `MANIFEST.txt` with time and paths
+
+Settings › Backup offers such a backup for download at any time.
+
+**Nightly backup:** patchGate also creates a backup every night in the directory
+`database.backup_dir` (default `/var/db/patchgate-backups`, readable by `_patchgate`
+only). The same page sets:
+
+- whether the nightly backup is active (default: active),
+- the time in the time zone of the interface (default 02:00),
+- the number of backups kept, 1 to 90 (default 7). After each backup patchGate deletes the
+  oldest ones beyond this number.
+
+If the system was off at the set time, patchGate creates the backup at the next start. The
+page lists the stored backups with a download. If a backup fails, the page shows the
+error; it also appears in the audit log and as the event "Nightly backup failed" in the
+daily notification. The next attempt follows the next night.
+
+The nightly backups are stored on the same system. They protect against a disk failure
+only if they are copied to another system regularly, for example with `scp` or `rsync`
+from a cron job.
 
 The private keys of the TLS certificates are not included because `_patchgate` cannot read
 them. In the modes "Manually placed certificate" and "Intermediate certificate from own
@@ -417,6 +442,9 @@ install -o root -g _patchgate -m 0640 /tmp/restore/config.yaml /etc/patchgate/co
 install -o _patchgate -g _patchgate -m 0640 /tmp/restore/settings.yaml /etc/patchgate/settings/settings.yaml
 rcctl start patchgate
 ```
+
+A nightly backup is restored the same way; the file extracted is then the one in
+`/var/db/patchgate-backups`.
 
 On start, patchGate rewrites the Squid configuration from the database.
 
@@ -938,6 +966,21 @@ tar -xzf patchgate-openbsd-amd64.tar.gz
 cd patchgate-openbsd-amd64 && doas ksh install.sh
 ```
 
+### Update
+
+An existing installation is updated to the current release with the same commands:
+
+```sh
+ftp -o install.sh https://github.com/fromix-de/patchgate/releases/latest/download/install.sh
+doas ksh install.sh
+```
+
+The script detects the existing installation, stops the service, backs up the previous
+state to `/var/backups/patchgate` and starts patchGate with the new version.
+`config.yaml`, `settings.yaml`, the database and the administrator account are kept; it
+does not ask the questions of a new installation. The installed version is shown at the
+bottom of the sidebar in the web interface.
+
 ### What the script does
 
 - It checks system, architecture (amd64) and OpenBSD version.
@@ -952,7 +995,8 @@ cd patchgate-openbsd-amd64 && doas ksh install.sh
 - It creates the user `_patchgate` as a member of the group `_squid` so that it can read
   the access.log.
 - It installs the binary, the directories and the rc.d script and creates
-  `/etc/patchgate/settings` for the settings file (owner `_patchgate`).
+  `/etc/patchgate/settings` for the settings file and `/var/db/patchgate-backups` for the
+  nightly backups (owner `_patchgate`).
 - It places the template `/etc/patchgate/config.example.yaml`. On an update it shows the
   changes compared with the template of the installed version as a diff. `config.yaml` and
   `settings.yaml` remain unchanged; new keys have default values and can be adopted from
@@ -1162,8 +1206,8 @@ Notes:
 - **Process:**
   - The service refuses to start as root.
   - After start, `unveil` exposes only the following paths: database directory (rwc),
-    access.log (r), `conf.d` and `whitelists` (rwc), the directory of the settings file
-    (rwc), `config.yaml` (r, for the backup), `/usr/bin/doas` and the patchgate binary (x)
+    directory of the nightly backups (rwc), access.log (r), `conf.d` and `whitelists`
+    (rwc), the directory of the settings file (rwc), `config.yaml` (r, for the backup), `/usr/bin/doas` and the patchgate binary (x)
     and `/dev/null` (rw).
   - `pledge` then allows only `stdio rpath wpath cpath fattr flock inet proc exec`.
 - **External programs:** `exec.Command` is always called with an explicit argument list,

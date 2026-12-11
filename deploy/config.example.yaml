@@ -40,6 +40,7 @@ http:
 database:
   path: /var/db/patchgate/patchgate.db
   busy_timeout: 5s
+  backup_dir: /var/db/patchgate-backups   # nightly backups (Settings > Backup)
 
 squid:
   binary: /usr/local/sbin/squid

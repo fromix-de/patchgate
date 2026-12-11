@@ -541,3 +541,50 @@ func TestOpenBlocksOfOneHost(t *testing.T) {
 		t.Error("blocks of another host listed")
 	}
 }
+
+func TestNightlyBackupSettingsAndFiles(t *testing.T) {
+	env := newTestEnv(t)
+	form := url.Values{"enabled": {"1"}, "time": {"03:30"}, "keep": {"0"}}
+	if response := env.post(t, "/settings/backup/schedule", form); response.Code != http.StatusBadRequest {
+		t.Fatalf("keep 0: %d", response.Code)
+	}
+	form.Set("keep", "14")
+	expectFlash(t, env.post(t, "/settings/backup/schedule", form), "ok=saved")
+	if backup := env.live.Values().Backup; !backup.Enabled || backup.Time != "03:30" || backup.Keep != 14 {
+		t.Fatalf("stored = %+v", backup)
+	}
+
+	page := env.do(t, http.MethodGet, "/settings?tab=backup", &env.admin, nil, nil).Body.String()
+	if !strings.Contains(page, "No nightly backup yet") {
+		t.Fatal("empty list not shown")
+	}
+	if err := env.backups.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	files, err := env.backups.List()
+	if err != nil || len(files) != 1 {
+		t.Fatalf("files = %v, %v", files, err)
+	}
+	page = env.do(t, http.MethodGet, "/settings?tab=backup", &env.admin, nil, nil).Body.String()
+	if !strings.Contains(page, "/settings/backup/files/"+files[0].Name) {
+		t.Fatal("backup not listed")
+	}
+	download := env.do(t, http.MethodGet, "/settings/backup/files/"+files[0].Name, &env.admin, nil, nil)
+	if download.Code != http.StatusOK {
+		t.Fatalf("download: %d", download.Code)
+	}
+	if names := readTarGz(t, download.Body.Bytes()); strings.Join(names, ",") != "MANIFEST.txt,config.yaml,patchgate.db,settings.yaml" {
+		t.Fatalf("archive = %v", names)
+	}
+	for target, want := range map[string]int{
+		"/settings/backup/files/settings.yaml":                           http.StatusNotFound,
+		"/settings/backup/files/patchgate-backup-20260101-000000.tar.gz": http.StatusNotFound,
+	} {
+		if response := env.do(t, http.MethodGet, target, &env.admin, nil, nil); response.Code != want {
+			t.Errorf("%s: %d", target, response.Code)
+		}
+	}
+	if response := env.do(t, http.MethodGet, "/settings/backup/files/"+files[0].Name, &env.viewer, nil, nil); response.Code != http.StatusForbidden {
+		t.Fatalf("viewer: %d", response.Code)
+	}
+}

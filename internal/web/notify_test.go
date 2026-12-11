@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fromix-de/patchgate/internal/notify"
+	"github.com/fromix-de/patchgate/internal/settings"
 	"github.com/fromix-de/patchgate/internal/store"
 )
 
@@ -102,7 +102,7 @@ func TestOverviewShowsFailedSummary(t *testing.T) {
 	ctx := context.Background()
 	expectFlash(t, env.post(t, "/settings/notifications", notifyForm()), "ok=saved")
 	// Pretend the last summary is a day older, with an event in between.
-	slot, err := notify.LastSlot(time.Now(), "06:30", env.live.Location())
+	slot, err := settings.LastSlot(time.Now(), "06:30", env.live.Location())
 	if err != nil {
 		t.Fatal(err)
 	}

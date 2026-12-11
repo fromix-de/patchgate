@@ -216,6 +216,8 @@ func (r *Renderer) funcs() template.FuncMap {
 			return reactionList{Page: page, Reactions: reactions, WithHost: withHost, ReturnTo: returnTo}
 		},
 		"int64": func(n int) int64 { return int64(n) },
+		// kilobytes rounds a file size up to whole kilobytes (1024 bytes).
+		"kilobytes": func(size int64) int64 { return (size + 1023) / 1024 },
 		"seriesctx": func(page Page, chart seriesChart, class, labelKey string) seriesContext {
 			return seriesContext{Page: page, Chart: chart, Class: class, LabelKey: labelKey}
 		},

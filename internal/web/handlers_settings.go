@@ -1,20 +1,19 @@
 package web
 
 import (
-	"archive/tar"
-	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/netip"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/fromix-de/patchgate/internal/backup"
 	"github.com/fromix-de/patchgate/internal/config"
 	"github.com/fromix-de/patchgate/internal/notify"
 	"github.com/fromix-de/patchgate/internal/settings"
@@ -24,8 +23,8 @@ import (
 )
 
 // The settings page edits the values of settings.yaml, shows the system
-// values of config.yaml read-only, sets up TLS inspection and offers a
-// backup download.
+// values of config.yaml read-only, sets up TLS inspection, offers a backup
+// download and lists the nightly backups.
 
 var settingsTabs = []string{"general", "web", "anomalies", "notifications", "tls", "backup", "file"}
 
@@ -76,6 +75,13 @@ type settingsPage struct {
 	// WebCert is the certificate of the web interface (web tab); nil when
 	// the web interface is served over plain HTTP.
 	WebCert *webCertView
+	// Backup tab: the nightly backups, the error of the last one and an
+	// error reading the directory.
+	BackupDir       string
+	BackupFiles     []backup.File
+	BackupError     string
+	BackupListError string
+	BackupKeepMax   int
 }
 
 func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
@@ -93,7 +99,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 func (s *Server) settingsPage(tab string, values settings.Values) settingsPage {
 	data := settingsPage{Tab: tab, Tabs: settingsTabs, Values: values, Languages: s.catalog.Languages(),
 		Path: s.live.Path(), TLSMode: values.TLS.Mode, KeyTypes: tlscert.KeyTypes, Validity: tlscert.ValidityYears, Now: s.now(),
-		WebTLS: s.cfg.HTTP.TLS, WebCertFile: s.cfg.HTTP.CertFile}
+		WebTLS: s.cfg.HTTP.TLS, WebCertFile: s.cfg.HTTP.CertFile, BackupKeepMax: settings.MaxBackupKeep}
 	var choices []string
 	for _, choice := range values.Rules.TTLChoices {
 		choices = append(choices, settings.FormatDuration(choice))
@@ -120,6 +126,9 @@ func (s *Server) settingsPage(tab string, values settings.Values) settingsPage {
 func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, status int, data settingsPage) {
 	if data.Tab == "web" {
 		s.loadWebCertificate(r, &data)
+	}
+	if data.Tab == "backup" {
+		s.loadBackups(r, &data)
 	}
 	if data.Tab == "anomalies" {
 		reactions, err := s.store.Q().ListAnomalyReactions(r.Context(), s.now())
@@ -341,6 +350,7 @@ func systemValues(cfg config.Config) []systemValue {
 		{"http.cert_file", cfg.HTTP.CertFile},
 		{"http.key_file", cfg.HTTP.KeyFile},
 		{"database.path", cfg.Database.Path},
+		{"database.backup_dir", cfg.Database.BackupDir},
 		{"squid.main_config", cfg.Squid.MainConfig},
 		{"squid.conf_dir", cfg.Squid.ConfDir},
 		{"squid.whitelist_dir", cfg.Squid.WhitelistDir},
@@ -507,50 +517,21 @@ func (s *Server) handleDownloadCSR(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.WriteString(w, status.Pending.CSR)
 }
 
-// handleBackup sends a tar.gz with a consistent copy of the database,
-// config.yaml, settings.yaml and a manifest.
+// handleBackup sends a backup for download: a tar.gz with a consistent
+// copy of the database, config.yaml, settings.yaml and a manifest.
 func (s *Server) handleBackup(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	base := s.live.Base()
 	now := s.now()
-	snapshot := filepath.Join(filepath.Dir(s.store.Path()), fmt.Sprintf(".backup-%d.db", now.UnixNano()))
-	defer os.Remove(snapshot)
-	if err := s.store.Snapshot(ctx, snapshot); err != nil {
+	snapshot, err := backup.Snapshot(ctx, s.store, now)
+	if err != nil {
 		s.fail(w, r, "/settings?tab=backup", err)
 		return
 	}
-	files := []struct{ name, path string }{
-		{"patchgate.db", snapshot},
-		{"config.yaml", base.Path},
-		{"settings.yaml", s.live.Path()},
-	}
-	stamp := now.In(s.renderer.location()).Format("20060102-150405")
+	defer os.Remove(snapshot)
+	sources := backup.Sources{Snapshot: snapshot, Database: s.store.Path(), Config: s.live.Base().Path, Settings: s.live.Path()}
 	w.Header().Set("Content-Type", "application/gzip")
-	w.Header().Set("Content-Disposition", `attachment; filename="patchgate-backup-`+stamp+`.tar.gz"`)
-	zipper := gzip.NewWriter(w)
-	archive := tar.NewWriter(zipper)
-	manifest := fmt.Sprintf("patchGate backup\ncreated: %s\nconfig: %s\nsettings: %s\ndatabase: %s\n",
-		now.UTC().Format(time.RFC3339), base.Path, s.live.Path(), s.store.Path())
-	if err := writeTarFile(archive, "MANIFEST.txt", []byte(manifest), now); err != nil {
-		s.logger.Error("backup failed", "error", err)
-		return
-	}
-	for _, file := range files {
-		data, err := os.ReadFile(file.path)
-		if err != nil {
-			s.logger.Error("backup failed", "file", file.path, "error", err)
-			return
-		}
-		if err := writeTarFile(archive, file.name, data, now); err != nil {
-			s.logger.Error("backup failed", "error", err)
-			return
-		}
-	}
-	if err := archive.Close(); err != nil {
-		s.logger.Error("backup failed", "error", err)
-		return
-	}
-	if err := zipper.Close(); err != nil {
+	w.Header().Set("Content-Disposition", `attachment; filename="`+backup.FileName(now.In(s.renderer.location()))+`"`)
+	if err := backup.Write(w, sources, now); err != nil {
 		s.logger.Error("backup failed", "error", err)
 		return
 	}
@@ -559,11 +540,58 @@ func (s *Server) handleBackup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func writeTarFile(archive *tar.Writer, name string, data []byte, now time.Time) error {
-	header := &tar.Header{Name: name, Mode: 0o600, Size: int64(len(data)), ModTime: now, Typeflag: tar.TypeReg}
-	if err := archive.WriteHeader(header); err != nil {
-		return err
+// handleBackupSchedule stores the settings of the nightly backup.
+func (s *Server) handleBackupSchedule(w http.ResponseWriter, r *http.Request) {
+	values := s.live.Values()
+	values.Backup.Enabled = formBool(r, "enabled")
+	values.Backup.Time = strings.TrimSpace(r.PostFormValue("time"))
+	keep, err := formInt(r, "keep")
+	if err != nil {
+		s.settingsError(w, r, "backup", values, err.Error())
+		return
 	}
-	_, err := archive.Write(data)
-	return err
+	values.Backup.Keep = keep
+	if s.saveSettings(w, r, "backup", values) {
+		redirect(w, r, "/settings?tab=backup", "saved")
+	}
+}
+
+// handleBackupFile sends a nightly backup for download.
+func (s *Server) handleBackupFile(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	file, err := s.backups.Open(name)
+	if errors.Is(err, fs.ErrNotExist) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/gzip")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	if err := s.audit(r.Context(), s.store.Q(), r, "backup.download", "file="+name); err != nil {
+		s.logger.Error("audit failed", "error", err)
+	}
+	http.ServeContent(w, r, name, info.ModTime(), file)
+}
+
+// loadBackups lists the nightly backups and the error of the last one
+// (backup tab).
+func (s *Server) loadBackups(r *http.Request, data *settingsPage) {
+	data.BackupDir = s.backups.Dir
+	files, err := s.backups.List()
+	if err != nil {
+		data.BackupListError = err.Error()
+	}
+	data.BackupFiles = files
+	if data.BackupError, err = s.backups.LastError(r.Context()); err != nil {
+		s.logger.Error("backup status", "error", err)
+	}
 }

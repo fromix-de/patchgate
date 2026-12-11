@@ -82,7 +82,9 @@ diese Zeitfenster legen.
 - Rollen Administrator und Betrachter, Audit-Log aller Änderungen.
 - Freigabebericht als PDF für Audits: verwendete Freigabelisten und die erreichbaren Ziele
   jedes Hosts.
-- Sicherung als Download, Sandbox mit pledge und unveil, doas nur für festgelegte Befehle.
+- Sicherung als Download und jede Nacht automatisch; Uhrzeit und Zahl der aufbewahrten
+  Sicherungen sind in der Weboberfläche einstellbar.
+- Sandbox mit pledge und unveil, doas nur für festgelegte Befehle.
 - Oberfläche in Deutsch und Englisch, helles und dunkles Farbschema.
 
 ## Screenshots
@@ -126,8 +128,9 @@ Lastspitzen bestehen:
   0,3 KB je Anfrage einschließlich der Statistik, das access.log von Squid umfasst rund
   110 Byte je Anfrage. Das Live-Log wird standardmäßig 30 Tage aufbewahrt
   (`logs.retention_days`), die stündlichen Statistiken 365 Tage. Hinzu kommen die
-  Sicherungen unter `/var/backups/patchgate`, die bei jeder Aktualisierung entstehen und die
-  Datenbank enthalten.
+  Sicherungen unter `/var/backups/patchgate`, die bei jeder Aktualisierung entstehen, und
+  die nächtlichen Sicherungen unter `/var/db/patchgate-backups` (standardmäßig sieben). Beide
+  enthalten die Datenbank.
 
 | Anfragen pro Tag | Datenbank bei 30 Tagen Aufbewahrung | access.log pro Tag |
 |---|---|---|
@@ -153,6 +156,9 @@ SHA256-Prüfsumme und fragt Adresse und Port der Weboberfläche, die Proxy-Adres
 Umgang mit einer vorhandenen `squid.conf` und das Administratorkonto ab. Anschließend ist
 die Weboberfläche unter `https://<adresse>:8443` erreichbar. Einzelheiten enthält der
 Abschnitt [Installation auf OpenBSD](#installation-auf-openbsd).
+
+Eine Aktualisierung auf das aktuelle Release erfolgt mit denselben Befehlen, siehe
+[Aktualisierung](#aktualisierung).
 
 ## Architektur
 
@@ -405,12 +411,33 @@ eingeschaltet werden.
 
 ### Sicherung und Wiederherstellung
 
-Einstellungen › Sicherung stellt ein `tar.gz`-Archiv zum Download bereit:
+Eine Sicherung ist ein `tar.gz`-Archiv mit folgendem Inhalt:
 
 - `patchgate.db`, eine konsistente Kopie per `VACUUM INTO`
 - `config.yaml`
 - `settings.yaml`
 - `MANIFEST.txt` mit Zeitpunkt und Pfaden
+
+Einstellungen › Sicherung stellt eine solche Sicherung jederzeit zum Download bereit.
+
+**Nächtliche Sicherung:** patchGate legt außerdem jede Nacht eine Sicherung im Verzeichnis
+`database.backup_dir` an (Standard `/var/db/patchgate-backups`, nur für `_patchgate`
+lesbar). Auf derselben Seite sind einstellbar:
+
+- ob die nächtliche Sicherung aktiv ist (Standard: aktiv),
+- die Uhrzeit in der Zeitzone der Oberfläche (Standard 02:00),
+- die Zahl der aufbewahrten Sicherungen, 1 bis 90 (Standard 7). Nach jeder Sicherung
+  löscht patchGate die ältesten über dieser Zahl.
+
+War das System zur eingestellten Uhrzeit aus, holt patchGate die Sicherung beim nächsten
+Start nach. Die Seite listet die vorhandenen Sicherungen mit Download. Schlägt eine
+Sicherung fehl, zeigt die Seite den Fehler; zusätzlich erscheint er im Audit-Log und als
+Ereignis „Nächtliche Sicherung fehlgeschlagen“ in der täglichen Benachrichtigung. Der
+nächste Versuch folgt in der nächsten Nacht.
+
+Die nächtlichen Sicherungen liegen auf demselben System. Gegen den Ausfall der Platte
+schützen sie nur, wenn sie regelmäßig auf ein anderes System kopiert werden, etwa per
+`scp` oder `rsync` aus einem Cron-Job.
 
 Die privaten Schlüssel der TLS-Zertifikate sind nicht enthalten, weil `_patchgate` sie
 nicht lesen kann. In den Modi „Manuell abgelegtes Zertifikat“ und „Zwischenzertifikat aus
@@ -429,6 +456,9 @@ install -o root -g _patchgate -m 0640 /tmp/restore/config.yaml /etc/patchgate/co
 install -o _patchgate -g _patchgate -m 0640 /tmp/restore/settings.yaml /etc/patchgate/settings/settings.yaml
 rcctl start patchgate
 ```
+
+Eine nächtliche Sicherung wird ebenso zurückgespielt; entpackt wird dann die Datei aus
+`/var/db/patchgate-backups`.
 
 Beim Start schreibt patchGate die Squid-Konfiguration aus der Datenbank neu.
 
@@ -960,6 +990,22 @@ tar -xzf patchgate-openbsd-amd64.tar.gz
 cd patchgate-openbsd-amd64 && doas ksh install.sh
 ```
 
+### Aktualisierung
+
+Eine vorhandene Installation wird mit denselben Befehlen auf das aktuelle Release
+aktualisiert:
+
+```sh
+ftp -o install.sh https://github.com/fromix-de/patchgate/releases/latest/download/install.sh
+doas ksh install.sh
+```
+
+Das Skript erkennt die vorhandene Installation, stoppt den Dienst, sichert den bisherigen
+Stand nach `/var/backups/patchgate` und startet patchGate mit der neuen Version.
+`config.yaml`, `settings.yaml`, die Datenbank und das Administratorkonto bleiben erhalten;
+Fragen wie bei einer Neuinstallation stellt es nicht. Die installierte Version steht unten
+in der Seitenleiste der Weboberfläche.
+
 ### Ablauf des Skripts
 
 - Es prüft System, Architektur (amd64) und OpenBSD-Version.
@@ -973,7 +1019,8 @@ cd patchgate-openbsd-amd64 && doas ksh install.sh
 - Es legt den Benutzer `_patchgate` als Mitglied der Gruppe `_squid` an, damit dieser das
   access.log lesen kann.
 - Es installiert die Binary, die Verzeichnisse und das rc.d-Skript und legt
-  `/etc/patchgate/settings` für die Einstellungsdatei an (Besitzer `_patchgate`).
+  `/etc/patchgate/settings` für die Einstellungsdatei und `/var/db/patchgate-backups` für
+  die nächtlichen Sicherungen an (Besitzer `_patchgate`).
 - Es legt die Vorlage `/etc/patchgate/config.example.yaml` ab. Bei einer Aktualisierung
   zeigt es die Änderungen gegenüber der Vorlage der installierten Version als Diff.
   `config.yaml` und `settings.yaml` bleiben unverändert; neue Schlüssel haben
@@ -1192,8 +1239,9 @@ Hinweise:
 - **Prozess:**
   - Der Dienst verweigert den Start als root.
   - Nach dem Start werden per `unveil` ausschließlich folgende Pfade freigegeben:
-    Datenbankverzeichnis (rwc), access.log (r), `conf.d` und `whitelists` (rwc), das
-    Verzeichnis der Einstellungsdatei (rwc), `config.yaml` (r, für die Sicherung),
+    Datenbankverzeichnis (rwc), Verzeichnis der nächtlichen Sicherungen (rwc), access.log
+    (r), `conf.d` und `whitelists` (rwc), das Verzeichnis der Einstellungsdatei (rwc),
+    `config.yaml` (r, für die Sicherung),
     `/usr/bin/doas` und die patchgate-Binary (x) sowie `/dev/null` (rw).
   - `pledge` erlaubt danach nur noch `stdio rpath wpath cpath fattr flock inet proc exec`.
 - **Externe Programme:** `exec.Command` wird stets mit expliziter Argumentliste

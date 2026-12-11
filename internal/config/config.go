@@ -92,6 +92,10 @@ type HTTP struct {
 type Database struct {
 	Path        string        `yaml:"path"`
 	BusyTimeout time.Duration `yaml:"busy_timeout"`
+	// BackupDir holds the nightly backups. It is a directory of its own,
+	// so that the backup of an installation by install.sh does not
+	// include them.
+	BackupDir string `yaml:"backup_dir"`
 }
 
 // Squid configures paths and commands of the Squid installation.
@@ -312,7 +316,7 @@ func Defaults() Config {
 			MaxEventStreams:   32,
 			EventHeartbeat:    25 * time.Second,
 		},
-		Database: Database{Path: "/var/db/patchgate/patchgate.db", BusyTimeout: 5 * time.Second},
+		Database: Database{Path: "/var/db/patchgate/patchgate.db", BusyTimeout: 5 * time.Second, BackupDir: "/var/db/patchgate-backups"},
 		Squid: Squid{
 			Binary:           "/usr/local/sbin/squid",
 			Doas:             "/usr/bin/doas",
@@ -485,6 +489,7 @@ func (c Config) CheckEnvironment() error {
 func (c Config) validatePaths() error {
 	paths := map[string]string{
 		"database.path":            c.Database.Path,
+		"database.backup_dir":      c.Database.BackupDir,
 		"squid.binary":             c.Squid.Binary,
 		"squid.doas":               c.Squid.Doas,
 		"squid.access_log":         c.Squid.AccessLog,

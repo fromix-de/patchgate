@@ -45,6 +45,7 @@ type Values struct {
 	Web       WebValues
 	DNS       DNSValues
 	Notify    NotifyValues
+	Backup    BackupValues
 }
 
 // DNSValues configure the reverse lookups of client addresses.
@@ -188,6 +189,7 @@ func FromConfig(cfg config.Config) Values {
 		Web:       WebValues{Listen: cfg.HTTP.Listen},
 		DNS:       DNSValues{Resolver: cfg.DNS.Resolver},
 		Notify:    DefaultNotify(),
+		Backup:    DefaultBackup(),
 	}
 }
 
@@ -223,7 +225,10 @@ func (v Values) Validate(base config.Config, languages []string) error {
 	if err := v.Anomalies.Validate(); err != nil {
 		return err
 	}
-	return v.Notify.Validate()
+	if err := v.Notify.Validate(); err != nil {
+		return err
+	}
+	return v.Backup.Validate()
 }
 
 func contains(list []string, value string) bool {
@@ -310,6 +315,7 @@ type file struct {
 		Resolver string `yaml:"resolver"`
 	} `yaml:"dns"`
 	Notify NotifyValues `yaml:"notifications"`
+	Backup BackupValues `yaml:"backup"`
 }
 
 const header = `# patchGate settings, written by the web interface (Settings).
@@ -334,6 +340,7 @@ func (v Values) toFile() file {
 	f.HTTP.Listen = v.Web.Listen
 	f.DNS.Resolver = v.DNS.Resolver
 	f.Notify = v.Notify
+	f.Backup = v.Backup
 	return f
 }
 
@@ -350,6 +357,7 @@ func (f file) values() (Values, error) {
 		Web:       WebValues{Listen: f.HTTP.Listen},
 		DNS:       DNSValues{Resolver: f.DNS.Resolver},
 		Notify:    f.Notify,
+		Backup:    f.Backup,
 	}
 	var err error
 	for _, text := range f.Rules.TTLChoices {

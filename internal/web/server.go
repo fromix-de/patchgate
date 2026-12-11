@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fromix-de/patchgate/internal/backup"
 	"github.com/fromix-de/patchgate/internal/config"
 	"github.com/fromix-de/patchgate/internal/events"
 	"github.com/fromix-de/patchgate/internal/i18n"
@@ -36,6 +37,7 @@ type Deps struct {
 	Store    *store.Store
 	Applier  *policy.Applier
 	Notifier *notify.Service
+	Backups  *backup.Service
 	Catalog  *i18n.Catalog
 	Broker   *events.Broker[[]ingest.View]
 	PTR      *ingest.PTRWorker
@@ -68,6 +70,7 @@ type Server struct {
 	store          *store.Store
 	applier        *policy.Applier
 	notifier       *notify.Service
+	backups        *backup.Service
 	catalog        *i18n.Catalog
 	broker         *events.Broker[[]ingest.View]
 	ptr            *ingest.PTRWorker
@@ -104,6 +107,7 @@ func NewServer(deps Deps) *Server {
 		store:          deps.Store,
 		applier:        deps.Applier,
 		notifier:       deps.Notifier,
+		backups:        deps.Backups,
 		catalog:        deps.Catalog,
 		broker:         deps.Broker,
 		ptr:            deps.PTR,
@@ -230,6 +234,8 @@ func (s *Server) routes(mux *http.ServeMux) error {
 	mux.HandleFunc("GET /tls/ca.pem", s.handleDownloadCA)
 	mux.HandleFunc("GET /tls/ca.crt", s.handleDownloadCA)
 	mux.HandleFunc("POST /settings/backup", adminOnly(s.handleBackup))
+	mux.HandleFunc("POST /settings/backup/schedule", adminOnly(s.handleBackupSchedule))
+	mux.HandleFunc("GET /settings/backup/files/{name}", adminOnly(s.handleBackupFile))
 
 	mux.HandleFunc("GET /ports", s.handlePorts)
 	mux.HandleFunc("GET /tls", s.handleTLS)

@@ -52,7 +52,7 @@ func (s *Service) Run(ctx context.Context) error {
 		return nil
 	}
 	location := s.Live.Location()
-	end, err := LastSlot(s.Now(), values.Notify.Time, location)
+	end, err := settings.LastSlot(s.Now(), values.Notify.Time, location)
 	if err != nil {
 		return err
 	}
@@ -79,25 +79,10 @@ func (s *Service) Run(ctx context.Context) error {
 	return s.recordSent(ctx, q, end)
 }
 
-// LastSlot returns the most recent time of day at clock (HH:MM) in location
-// that is not after now.
-func LastSlot(now time.Time, clock string, location *time.Location) (time.Time, error) {
-	at, err := time.Parse(settings.NotifyTimeLayout, clock)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("notification time: %w", err)
-	}
-	local := now.In(location)
-	slot := time.Date(local.Year(), local.Month(), local.Day(), at.Hour(), at.Minute(), 0, 0, location)
-	if slot.After(now) {
-		slot = time.Date(local.Year(), local.Month(), local.Day()-1, at.Hour(), at.Minute(), 0, 0, location)
-	}
-	return slot, nil
-}
-
 // Arm marks the most recent scheduled time as done, so that switching the
 // notification on sends the first summary at the next scheduled time.
 func (s *Service) Arm(ctx context.Context, values settings.Values) error {
-	slot, err := LastSlot(s.Now(), values.Notify.Time, s.Live.Location())
+	slot, err := settings.LastSlot(s.Now(), values.Notify.Time, s.Live.Location())
 	if err != nil {
 		return err
 	}
