@@ -1,0 +1,36 @@
+{{define "content"}}
+{{template "logtabs" .}}
+{{with .Data.Client}}<p class="filter-note">{{$.L.T "open.only_host" .}} <a href="/log/open">{{$.L.T "open.all_hosts"}}</a></p>{{end}}
+<p class="hint">{{.L.T "open.intro"}}{{if .Data.Ignored}} {{.L.T "open.ignored_hits" (count .L .Data.Ignored)}} <a href="/ignored">{{.L.T "open.show_ignored"}}</a>{{end}}</p>
+{{if .Data.Items}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>{{.L.T "open.destination"}}</th><th>{{.L.T "open.hosts"}}</th><th>{{.L.T "open.groups"}}</th><th class="num">{{.L.T "open.hits"}}</th><th>{{.L.T "open.last"}}</th><th><span class="visually-hidden">{{.L.T "table.actions"}}</span></th></tr></thead>
+  <tbody>
+  {{range .Data.Items}}
+    <tr>
+      <td class="mono url">{{.Host}}</td>
+      <td class="names">{{template "few" .FewHosts}}</td>
+      <td class="names">{{template "few" .FewGroups}}{{if .NoGroup}}{{if .Groups}}, {{end}}<span class="badge warn">{{$.L.T "group.without"}}</span>{{end}}</td>
+      <td class="num">{{count $.L .Hits}}</td>
+      <td class="mono nowrap">{{datetime .Last}}</td>
+      <td class="actions">{{if $.User.MayApprove}}
+        <a class="button primary" href="/approve/{{.EntryID}}?return_to={{$.Data.Pager.Self}}">{{$.L.T "action.approve"}}</a>
+        <a class="button" href="/approve/{{.EntryID}}?decision=ignore&return_to={{$.Data.Pager.Self}}">{{$.L.T "action.ignore"}}</a>
+        <form method="post" action="/log/open/{{.EntryID}}/dismiss">{{template "csrf" $}}
+          <input type="hidden" name="return_to" value="{{$.Data.Pager.Self}}">
+          <button title="{{$.L.T "open.dismiss_hint"}}">{{$.L.T "action.dismiss"}}</button>
+        </form>{{end}}
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{if gt .Data.Pager.Pages 1}}
+<nav class="buttons" aria-label="{{.L.T "pager.pages"}}">
+  {{template "pagelinks" (valuectx . .Data.Pager)}}
+</nav>
+{{end}}
+{{else}}<p class="empty">{{.L.T "open.none"}}</p>{{end}}
+{{end}}

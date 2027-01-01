@@ -1,0 +1,134 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "topbar"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+{{template "starthero" .}}
+
+{{template "dayband" .}}
+<section class="drawer flow" id="drawer-flow" aria-labelledby="flow-heading" hidden>
+  <h2 id="flow-heading">{{.L.T "overview.flow"}}</h2>
+  {{with $d.Flow}}
+  <svg viewBox="0 0 1000 {{.Height}}" role="img" aria-labelledby="flow-heading flow-desc">
+    <desc id="flow-desc">{{$.L.T "overview.flow_desc" (count $.L .Requests) (count $.L .Denied)}}</desc>
+    {{range .Hosts}}<a href="{{.Href}}">
+      <path class="strand" stroke-width="{{.Width}}" d="M220 {{.Mid}} C 335 {{.Mid}}, 335 {{.GateY}}, 450 {{.GateY}}"/>
+      <rect class="node" x="20" y="{{.Y}}" width="200" height="44"/>
+      <text x="32" y="{{.LabelY}}"{{if .Mono}} class="mono"{{end}}>{{if .More}}{{$.L.T "overview.flow_more_hosts"}}{{else}}{{.Label}}{{end}}</text>
+      <text class="sub" x="32" y="{{.SubY}}">{{$.L.T "overview.flow_requests" (count $.L .Sub)}}</text>
+    </a>{{end}}
+    {{range .Targets}}<a href="{{.Href}}">
+      <path class="strand" stroke-width="{{.Width}}" d="M534 {{.GateY}} C 670 {{.GateY}}, 670 {{.Mid}}, 800 {{.Mid}}"/>
+      <text x="808" y="{{.LabelY}}"{{if .Mono}} class="mono"{{end}}>{{if .More}}{{$.L.T "overview.flow_more_targets"}}{{else}}{{.Label}}{{end}}</text>
+      <text class="sub" x="808" y="{{.SubY}}">{{$.L.T "overview.flow_requests" (count $.L .Sub)}}</text>
+    </a>{{end}}
+    {{if .Denied}}<a href="/log">
+      <path class="strand deny" stroke-width="{{.DeniedW}}" d="M534 {{.DeniedMid}} C 600 {{.DeniedMid}}, 600 {{.DeniedRow}}, 660 {{.DeniedRow}}"/>
+      <text class="deny" x="668" y="{{.DeniedLY}}">{{$.L.T "overview.flow_blocked" (count $.L .Denied)}}</text>
+      <text class="sub" x="668" y="{{.DeniedSY}}">{{$.L.T "overview.flow_blocked_hint"}}</text>
+    </a>{{end}}
+    <rect class="gate" x="450" y="{{.GateY}}" width="84" height="{{.GateH}}"/>
+    {{if and (not $.HasLogo) $.Branding.Mark}}<svg x="462" y="{{.GateY}}" width="60" height="{{.GateH}}" viewBox="0 0 {{$.Branding.Mark}} {{$.Branding.Height}}" aria-hidden="true"><image href="/static/{{$.Branding.Logo}}" width="{{$.Branding.Width}}" height="{{$.Branding.Height}}"/></svg>
+    {{else}}<text class="gate-text" x="492" y="{{.GateMid}}" text-anchor="middle" dominant-baseline="middle">{{$.Product.Name}}</text>{{end}}
+  </svg>
+  {{else}}<p class="empty">{{.L.T "overview.flow_none"}}</p>{{end}}
+</section>
+
+<div class="pair">
+  <section class="board {{if $d.Undecided}}board-act{{else}}board-ok{{end}}" aria-labelledby="open-heading">
+    <header class="board-head"><h2 id="open-heading">{{.L.T "overview.undecided"}}</h2><span class="board-sub">{{.L.T "overview.undecided_sub"}}</span></header>
+    {{if $d.Undecided}}
+    <ul class="decisions board-body">
+      {{range $d.Undecided}}
+      <li>
+        <span><strong class="mono">{{.Host}}</strong>
+          <small>{{$.L.T "overview.undecided_from"}} {{template "few" .FewHosts}}</small></span>
+        <span class="when">{{$.L.T "overview.hits" (count $.L .Hits)}} · {{datetime .Last}}</span>
+        {{if $.User.MayApprove}}<span class="do">
+          <form method="post" action="/log/open/{{.EntryID}}/dismiss">{{template "csrf" $}}
+            <input type="hidden" name="return_to" value="/">
+            <button class="link" title="{{$.L.T "open.dismiss_hint"}}">{{$.L.T "action.dismiss"}}</button>
+          </form>
+          <a class="button" href="/approve/{{.EntryID}}?decision=ignore&return_to=/">{{$.L.T "action.ignore"}}</a>
+          <a class="button primary" href="/approve/{{.EntryID}}?return_to=/">{{$.L.T "action.approve"}}</a>
+        </span>{{else}}<span></span>{{end}}
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    {{template "noopen" .}}
+    {{end}}
+    <footer class="board-foot">
+      <a href="/log/open">{{if gt $d.OpenAll (len $d.Undecided)}}{{.L.T "overview.more_open" $d.OpenAll}}{{else}}{{.L.T "overview.open_log"}}{{end}}</a>
+      <a href="/ignored">{{.L.T "overview.ignored_note" $d.KPI.Ignored (count .L $d.KPI.IgnoredHits)}}</a>
+    </footer>
+  </section>
+  {{template "anomalycard" .}}
+</div>
+
+<div class="tiles3">
+  <button type="button" class="figtile" data-drawer-toggle aria-expanded="false" aria-controls="drawer-hosts">
+    <span class="fig-label">{{.L.T "overview.tile_hosts"}}</span>
+    <span class="fig-value">{{$d.KPI.ActiveHosts}}</span>
+    <span class="fig-sub">{{if $d.NoTraffic}}{{.L.T "overview.tile_hosts_nodata"}}{{else if $d.NewHostsAll}}<span class="warn-text">{{.L.T "overview.tile_hosts_new" $d.NewHostsAll}}</span>{{else}}{{.L.T "overview.tile_hosts_sub"}}{{end}}</span>
+    <span class="chev" aria-hidden="true"></span>
+  </button>
+  <button type="button" class="figtile" data-drawer-toggle aria-expanded="false" aria-controls="drawer-due">
+    <span class="fig-label">{{.L.T "overview.tile_due"}}</span>
+    <span class="fig-value{{if $d.Expiring}} warn-text{{end}}">{{len $d.Expiring}}</span>
+    <span class="fig-sub">{{.L.T "overview.tile_due_sub"}}</span>
+    <span class="chev" aria-hidden="true"></span>
+  </button>
+  {{template "systemtile" .}}
+</div>
+
+<section class="drawer" id="drawer-hosts" aria-labelledby="hosts-heading" hidden>
+  <h2 id="hosts-heading">{{.L.T "overview.new_hosts"}}</h2>
+  {{if $d.NewHosts}}
+  <ul class="drawer-list">
+    {{range $d.NewHosts}}
+    <li>
+      <span><a href="/clients/{{.ID}}"{{if eq .DisplayName .Address}} class="mono"{{end}}>{{.DisplayName}}</a>{{if ne .DisplayName .Address}} <span class="sub mono">{{.Address}}</span>{{end}}</span>
+      <span class="sub">{{if .LastSeenAt.IsZero}}{{$.L.T "overview.never_seen"}}{{else}}{{$.L.T "overview.seen" (datetime .LastSeenAt)}}{{end}}</span>
+      {{if and $.User.MayApprove $d.Groups}}<form method="post" action="/clients/{{.ID}}/groups">{{template "csrf" $}}
+        <input type="hidden" name="return_to" value="/">
+        <select name="group" aria-label="{{$.L.T "overview.assign_group"}}">{{range $d.Groups}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+        <button class="primary">{{$.L.T "overview.assign"}}</button>
+      </form>{{else}}<a class="button" href="/clients/{{.ID}}">{{$.L.T "overview.open"}}</a>{{end}}
+    </li>
+    {{end}}
+  </ul>
+  <p class="hint">{{.L.T "overview.new_hosts_hint"}}</p>
+  {{else}}<p class="empty">{{.L.T "overview.new_hosts_none"}}</p>{{end}}
+  <p><a href="/clients">{{if gt $d.NewHostsAll (len $d.NewHosts)}}{{.L.T "overview.more_hosts" $d.NewHostsAll}}{{else}}{{.L.T "overview.all_hosts"}}{{end}}</a></p>
+</section>
+
+<section class="drawer" id="drawer-due" aria-labelledby="due-heading" hidden>
+  <h2 id="due-heading">{{.L.T "overview.expiring"}}</h2>
+  {{if $d.Expiring}}
+  <ul class="drawer-list">
+    {{range $d.Expiring}}
+    <li>
+      <span>{{template "rulevalue" .}} {{$.L.T "overview.for"}} {{if .Target.IsGroup}}{{$.L.T "source.group" .Target.Name}}{{else}}{{.Target.Name}}{{end}}</span>
+      <span class="sub">{{$.L.T "overview.expires" (datetime .ExpiresAt)}}</span>
+      {{if $.User.MayApprove}}<form method="post" action="/rules/{{.ID}}/extend">{{template "csrf" $}}
+        <input type="hidden" name="return_to" value="/">
+        <select name="ttl" aria-label="{{$.L.T "rule.ttl"}}">{{range $d.TTLs}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{if eq .Value "0"}}{{$.L.T "ttl.permanent"}}{{else}}{{duration $.L .Duration}}{{end}}</option>{{end}}</select>
+        <button>{{$.L.T "overview.extend"}}</button>
+      </form>{{else}}<span></span>{{end}}
+    </li>
+    {{end}}
+  </ul>
+  {{else}}<p class="empty">{{.L.T "overview.expiring_none"}}</p>{{end}}
+  <p><a href="/rules">{{.L.T "overview.all_rules"}}</a></p>
+</section>
+
+{{template "systemdrawer" .}}
+{{end}}
+
+{{define "systemnotes"}}
+    {{with .Data.Cert}}<li>
+      <span><strong>{{$.L.T "overview.sys_tls"}}</strong></span>
+      <span>{{if .NoAddress}}{{$.L.T "overview.tls_no_address"}}{{else if .Missing}}{{$.L.T "overview.cert_missing"}}{{else if .Expired}}{{$.L.T "overview.tls_ca_expired" (datetime .NotAfter)}}{{else}}{{$.L.T "overview.cert_expiring" .Days (datetime .NotAfter)}}{{end}}</span>
+      <a class="button" href="{{if $.User.MayReadSettings}}/settings?tab=tls{{else}}/tls{{end}}">{{$.L.T "overview.cert_open"}}</a>
+    </li>{{end}}
+{{end}}

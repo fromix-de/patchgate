@@ -1,0 +1,28 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+<header class="page-head">
+  <h1>{{.L.T "nav.rules"}}</h1>
+</header>
+<form class="filters" method="get" action="/rules">
+  <label>{{.L.T "log.client"}}
+    <select name="client">
+      <option value="0">{{.L.T "hosts.all"}}</option>
+      {{range .Data.Clients}}<option value="{{.ID}}"{{if eq .ID $.Data.Filter.ClientID}} selected{{end}}>{{.DisplayName}} ({{.Address}})</option>{{end}}
+    </select>
+  </label>
+  <label>{{.L.T "group.label"}}
+    <select name="group">
+      <option value="0">{{.L.T "hosts.all"}}</option>
+      {{range .Data.Groups}}<option value="{{.ID}}"{{if eq .ID $.Data.Filter.GroupID}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </label>
+  <label>{{.L.T "log.search"}} <input type="search" name="q" value="{{.Data.Filter.Search}}" maxlength="200"></label>
+  <button>{{.L.T "action.filter"}}</button>
+</form>
+
+<h2>{{.L.T "rules.single"}}</h2>
+{{if .Data.Rules.Rows}}{{.EditTable .Data.Rules}}{{else}}<p class="empty">{{.L.T "rule.none"}}</p>{{end}}
+
+<h2>{{.L.T "rules.assignments"}}</h2>
+{{if .Data.Assignments.Rows}}{{.EditTable .Data.Assignments}}{{else}}<p class="empty">{{.L.T "rules.no_assignments"}}</p>{{end}}
+{{end}}

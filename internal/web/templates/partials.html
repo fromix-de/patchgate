@@ -1,0 +1,206 @@
+{{/* few: the first names of a list; the number of the others links to all. */}}
+{{define "few"}}{{range $i, $n := .Names}}{{if $i}}, {{end}}{{$n}}{{end}}{{if .More}} {{if .Link}}<a href="{{.Link}}" title="{{.All}}">+{{.More}}</a>{{else}}<span class="sub" title="{{.All}}">+{{.More}}</span>{{end}}{{end}}{{end}}
+
+{{/* kindselect expects a Page whose Data has a Kinds field. */}}
+{{define "kindselect"}}
+<label>{{.L.T "rule.kind"}}
+  <select name="kind">
+    {{range .Data.Kinds}}<option value="{{.}}">{{$.L.T (printf "kind.%s" .)}}</option>{{end}}
+  </select>
+</label>
+{{end}}
+
+{{/* overridefields: optional port/protocol of a domain rule. */}}
+{{define "overridefields"}}
+<label>{{.L.T "rule.port"}} <input type="number" name="port" min="1" max="65535" step="1" inputmode="numeric" placeholder="{{.L.T "rule.port_any"}}"></label>
+<label>{{.L.T "rule.protocol"}}
+  <select name="protocol">
+    <option value="">{{.L.T "rule.protocol_table"}}</option>
+    {{range protocols}}<option value="{{.}}">{{$.L.T (printf "protocol.%s" .)}}</option>{{end}}
+  </select>
+</label>
+{{end}}
+
+{{/* rulevalue shows the value of a store.Rule with its port override. */}}
+{{define "rulevalue"}}<span class="mono">{{.Value}}</span>{{if .Override.Port}} <span class="badge">:{{.Override.Port}} {{.Override.Protocol}}</span>{{end}}{{end}}
+
+
+{{/* exceptionsblock: the rules of a host and its groups, or of a group, with
+   the add form. Data needs Effective and Check; a host page shows the source. */}}
+{{define "exceptionsblock"}}
+{{$host := eq .Data.Check.TargetType "client"}}
+{{$exceptions := .Data.Effective.Exceptions}}
+<section class="card host-block" aria-labelledby="exceptions-heading">
+  <div class="card-head">
+    <h2 id="exceptions-heading">{{.L.T "host.exceptions"}} <span class="count">{{len $exceptions}}</span></h2>
+    {{if .User.MayEditRules}}
+    <details class="host-add">
+      <summary class="button primary">{{.L.T "applies.add"}}</summary>
+      {{template "addruleform" .}}
+    </details>
+    {{end}}
+  </div>
+  {{if $exceptions}}
+  <div class="table-wrap">
+  <table class="host-rules">
+    <thead><tr><th>{{.L.T "applies.destination"}}</th>{{if $host}}<th>{{.L.T "applies.source"}}</th>{{end}}<th>{{.L.T "rule.ttl"}}</th><th><span class="visually-hidden">{{.L.T "rule.actions"}}</span></th></tr></thead>
+    <tbody>
+    {{range $exceptions}}
+    <tr>
+      <td><span class="mono">{{.Value}}</span>{{if .Override.Port}} <span class="badge">:{{.Override.Port}} {{.Override.Protocol}}</span>{{end}}{{if .TLSBump}} <span class="badge tls-bump" title="{{$.L.T "tls.always_title"}}">{{$.L.T "tls.always_badge"}}</span>{{end}}
+        <div class="sub small">{{$.L.T (printf "kind.%s" .Kind)}}{{with .Note}}, {{.}}{{end}}</div></td>
+      {{if $host}}<td>{{if eq .Source "direct"}}<span class="chip tag own">{{$.L.T "source.own"}}</span>{{else}}<a class="chip tag group" href="/groups/{{.GroupID}}">{{$.L.T "source.group" .GroupName}}</a>{{end}}</td>{{end}}
+      <td class="nowrap">{{if .Permanent}}<span class="sub">{{$.L.T "ttl.permanent"}}</span>{{else}}<span class="deny-text">{{$.L.T "rule.until"}} {{datetime .ExpiresAt}}</span>{{end}}</td>
+      <td class="actions">{{if and $.User.MayEditRules .RuleID}}
+        <form method="post" action="/rules/{{.RuleID}}/delete" data-confirm="{{$.L.T "confirm.revoke"}}">{{template "csrf" $}}
+          <input type="hidden" name="return_to" value="{{$.Path}}">
+          <button class="link">{{$.L.T "action.revoke"}}</button>
+        </form>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="empty">{{if $host}}{{.L.T "host.exceptions_none"}}{{else}}{{.L.T "group.exceptions_none"}}{{end}}</p>{{end}}
+</section>
+{{end}}
+
+{{/* listsblock: the allow lists that apply, one collapsed row per list. */}}
+{{define "listsblock"}}
+{{$host := eq .Data.Check.TargetType "client"}}
+{{$lists := .Data.Effective.Lists}}
+<section class="card host-block" aria-labelledby="lists-heading">
+  <div class="card-head">
+    <h2 id="lists-heading">{{.L.T "host.lists"}} <span class="count">{{.Data.Effective.FromPresets}}</span></h2>
+    {{if $lists}}<span class="sub small">{{.L.T "host.lists_hint"}}</span>{{end}}
+  </div>
+  {{range $lists}}
+  <details class="host-list">
+    <summary>
+      <svg class="caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"></path></svg>
+      <span class="chip tag list">{{.Preset}}</span>
+      {{if .GroupID}}<span class="sub small">{{$.L.T "source.via" .GroupName}}</span>{{else if $host}}<span class="sub small">{{$.L.T "host.list_direct"}}</span>{{end}}
+      <span class="host-list-count">{{$.L.T "host.list_count" (len .Rows)}}</span>
+    </summary>
+    <table class="host-rules compact">
+      <tbody>
+      {{range .Rows}}
+      <tr>
+        <td><span class="mono">{{.Value}}</span>{{if .TLSBump}} <span class="badge tls-bump" title="{{$.L.T "tls.always_title"}}">{{$.L.T "tls.always_badge"}}</span>{{end}}{{with .Note}}<div class="sub small">{{.}}</div>{{end}}</td>
+        <td class="sub">{{$.L.T (printf "kind.%s" .Kind)}}</td>
+      </tr>
+      {{end}}
+      </tbody>
+    </table>
+    <p class="host-list-open small"><a href="/presets/{{.PresetID}}">{{$.L.T "host.list_open"}}</a></p>
+  </details>
+  {{else}}<p class="empty">{{if $host}}{{.L.T "host.lists_none"}}{{else}}{{.L.T "group.lists_none"}}{{end}}</p>{{end}}
+</section>
+{{end}}
+
+{{/* addruleform: adds a rule to the shown host or group. */}}
+{{define "addruleform"}}
+  <form class="inline" method="post" action="/rules">{{template "csrf" .}}
+    <input type="hidden" name="target_type" value="{{.Data.Check.TargetType}}">
+    <input type="hidden" name="target_id" value="{{.Data.Check.TargetID}}">
+    <input type="hidden" name="return_to" value="{{.Path}}">
+    {{template "kindselect" .}}
+    <label>{{.L.T "rule.value"}} <input type="text" name="value" required maxlength="2048"></label>
+    {{template "overridefields" .}}
+    {{template "ttlfields" .}}
+    {{if tlsactive}}<label class="choice" title="{{.L.T "tls.always_hint"}}"><input type="checkbox" name="tls_bump" value="1"> {{.L.T "tls.always_label"}}</label>{{end}}
+    <button class="primary">{{.L.T "action.add"}}</button>
+  </form>
+  {{if tlsactive}}<p class="hint small">{{.L.T "tls.always_hint"}}</p>{{end}}
+{{end}}
+
+{{/* checkfield: "may this host reach X?" with the result. Data needs Check and Tab. */}}
+{{define "checkfield"}}
+{{$check := .Data.Check}}
+<section class="check" aria-labelledby="check-label">
+  <form class="inline" method="get" action="{{$check.Action}}">
+    <input type="hidden" name="tab" value="{{.Data.Tab}}">
+    <label id="check-label">{{if eq $check.TargetType "group"}}{{.L.T "check.question_group"}}{{else}}{{.L.T "check.question_host"}}{{end}}
+      <input type="text" name="check" value="{{$check.Input}}" maxlength="2048" required placeholder="{{.L.T "check.placeholder"}}" spellcheck="false" autocomplete="off">
+    </label>
+    <button class="primary">{{.L.T "check.button"}}</button>
+  </form>
+  {{if $check.Invalid}}
+  <div class="check-result" role="status"><p>{{.L.T "check.invalid"}}</p></div>
+  {{else if $check.Done}}
+  {{$result := $check.Result}}
+  <div class="check-result" role="status">
+    <div class="verdict">
+      {{if $result.Allowed}}<span class="verdict-badge allowed">{{.L.T "check.allowed"}}</span>{{else}}<span class="verdict-badge blocked">{{.L.T "check.blocked"}}</span>{{end}}
+      <span class="mono">{{$result.Request.Display}}</span>
+    </div>
+    {{if $result.Allowed}}
+    <p>{{.L.T "check.allowed_by"}}</p>
+    <ul>{{range $check.Matches}}<li>{{$.L.T (printf "kind.%s" .Kind)}} <span class="mono">{{.Value}}</span>{{if .Override.Port}} :{{.Override.Port}} {{.Override.Protocol}}{{end}}: {{if .Path}}<a href="{{.Path}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}</li>{{end}}</ul>
+    {{else}}
+    <p>{{.L.T (printf "check.reason.%s" $result.Reason)}}{{if and .User.MayEditRules (eq $result.Reason "port_not_allowed")}} <a href="/settings?tab=ports">{{.L.T "settings.tab.ports"}}</a>{{end}}</p>
+    {{end}}
+    {{with $result.TLSReason}}<p>{{$.L.T (printf "check.tls.%s" .)}}</p>{{end}}
+    {{if and (not $result.Allowed) .User.MayEditRules $check.Choices}}
+    <form class="inline" method="post" action="/rules">{{template "csrf" .}}
+      <input type="hidden" name="return_to" value="{{$check.ReturnTo}}">
+      <label>{{.L.T "check.approve_what"}}
+        <select name="choice">{{range $check.Choices}}<option value="{{.Value}}">{{$.L.T (printf "kind.%s" .Kind)}}: {{.Text}}</option>{{end}}</select>
+      </label>
+      <label>{{.L.T "approve.target"}}
+        <select name="target">{{range $check.Targets}}<option value="{{.Value}}">{{.Label}}</option>{{end}}</select>
+      </label>
+      {{template "ttlfields" .}}
+      <button class="primary">{{.L.T "action.approve"}}</button>
+    </form>
+    {{end}}
+    <p class="sub">{{.L.T "check.note"}}</p>
+  </div>
+  {{end}}
+</section>
+{{end}}
+
+{{/* logtabs: the three views of the live log. */}}
+{{define "logtabs"}}
+<nav class="tabs" aria-label="{{.L.T "nav.log"}}">
+  <a href="/log"{{if eq .Path "/log"}} class="active" aria-current="page"{{end}}>{{.L.T "log.tab_all"}}</a>
+  <a href="/log/open"{{if eq .Path "/log/open"}} class="active" aria-current="page"{{end}}>{{.L.T "log.tab_open"}}{{with .Data.Tabs.Open}} <span class="count">{{.}}</span>{{end}}</a>
+  <a href="/ignored"{{if eq .Path "/ignored"}} class="active" aria-current="page"{{end}}>{{.L.T "log.tab_ignored"}}{{with .Data.Tabs.Ignored}} <span class="count">{{.}}</span>{{end}}</a>
+</nav>
+{{end}}
+
+{{/* certfacts shows the certificate of one mode with its checks. It
+expects a certContext (see certctx). */}}
+{{define "certfacts"}}{{$p := .Page}}{{$v := .View}}{{$s := $v.Status}}
+<dl class="facts">
+  <dt>{{$p.L.T "cert.cert_file"}}</dt><dd class="mono">{{$s.CertFile}}</dd>
+  <dt>{{$p.L.T "cert.key_file"}}</dt><dd class="mono">{{if $s.KeyFile}}{{$s.KeyFile}}{{else}}{{$p.L.T "cert.key_in_cert"}}{{end}}</dd>
+  {{with $s.Cert}}
+  <dt>{{$p.L.T "cert.subject"}}</dt><dd class="mono">{{.Subject}}</dd>
+  <dt>{{$p.L.T "cert.issuer"}}</dt><dd class="mono">{{.Issuer}}</dd>
+  <dt>{{$p.L.T "cert.validity"}}</dt><dd>{{datetime .NotBefore}} – {{datetime .NotAfter}}{{if $v.Expiring}} <span class="badge warn">{{$p.L.T "cert.days_left" $v.Days}}</span>{{end}}</dd>
+  <dt>{{$p.L.T "cert.key_type"}}</dt><dd>{{.KeyType}}</dd>
+  <dt>{{$p.L.T "cert.fingerprint"}}</dt><dd class="mono url">{{.Fingerprint}}</dd>
+  {{end}}
+  {{if not $s.Checks}}<dt>{{$p.L.T "cert.state"}}</dt><dd>{{if $s.Found}}{{$p.L.T "cert.unusable"}}{{else}}{{$p.L.T "cert.none"}}{{end}}{{with $s.Problem}} <span class="sub mono">{{.}}</span>{{end}}</dd>{{end}}
+</dl>
+{{if $s.Checks}}
+<ul class="checks">
+  {{range $s.Checks}}<li class="{{if .OK}}ok{{else if .Required}}fail{{else}}warn{{end}}">
+    <span class="check-mark" aria-hidden="true">{{if .OK}}✓{{else if .Required}}✗{{else}}!{{end}}</span>
+    <span>{{$p.L.T (printf "cert.check.%s" .Name)}}{{if not .Required}} <span class="sub">({{$p.L.T "cert.recommended"}})</span>{{end}}{{with .Detail}} <span class="sub mono">{{.}}</span>{{end}}</span>
+  </li>{{end}}
+</ul>
+{{if $s.Usable}}<p class="verdict-line ok">{{$p.L.T "cert.usable"}}</p>{{else}}<p class="verdict-line fail">{{$p.L.T "cert.not_usable"}}</p>{{end}}
+{{end}}
+{{if $s.Cert}}
+{{template "cadownload" .}}
+{{end}}
+{{end}}
+
+{{/* cadownload offers the public CA certificate of a mode. It expects a
+certContext. */}}
+{{define "cadownload"}}
+<p class="buttons"><a class="button" href="/tls/ca.crt?mode={{.View.Mode}}">{{.Page.L.T "cert.download_crt"}}</a> <a href="/tls/ca.pem?mode={{.View.Mode}}">{{.Page.L.T "cert.download_pem"}}</a></p>
+{{end}}
+

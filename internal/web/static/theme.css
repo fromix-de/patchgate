@@ -1,0 +1,139 @@
+/* patchGate: colours, derived from the FROMIX scheme (slate grey + ice blue)
+ * blue   = allowed and links
+ * orange = blocked
+ * violet = TLS inspection
+ * green  = healthy state
+ * Primary actions use ice blue with dark text, as on fromix.de.
+ * Light is the default; dark follows the system or the toggle in the side
+ * menu (data-theme on <html>). */
+:root {
+  color-scheme: light;
+  --bg: #F6F6F6;
+  --surface: #FFFFFF;
+  --surface-2: #EEEFF0;
+  --line: #E2E3E4;
+  --line-soft: #ECEDEE;
+  --line-strong: #C4C6CA;
+  --input-line: #8E9198;
+  --focus: #36718E;
+  --text: #2E3440;
+  --muted: #545962;
+  --accent: #36718E;
+  --accent-strong: #28495B;
+  --accent-soft: #EBF6FB;
+  --primary: #6FB3D2;
+  --primary-hover: #A6D8EC;
+  --on-primary: #101216;
+  --deny: #A8532E;
+  --deny-soft: #FBEEE8;
+  --tls: #7A5678;
+  --tls-soft: #F4EEF3;
+  --ok: #3B7550;
+  --ok-soft: #EAF3EC;
+  /* Things that run out soon or wait: amber, distinct from blocked. */
+  --soon: #8A6A12;
+  --soon-soft: #F8F1DE;
+  --side-bg: #1E222A;
+  --side-line: #2E333D;
+  --side-text: #D5D6D9;
+  --side-muted: #9B9EA3;
+  --side-strong: #FFFFFF;
+  --side-hover: #282D37;
+  --side-active: #26394A;
+  --side-accent: #6FB3D2;
+  /* Chart colours, checked for colour vision deficiency (protan/deutan/tritan). */
+  --c1: #2A6585;
+  --c2: #C0623A;
+  --c3: #A47BA0;
+  --c4: #A08024;
+  --c-other: #8A8E95;
+  --grid: #ECEDEE;
+  --row-hover: #F3F8FA;
+  --on-signal: #FFFFFF;
+  --shadow: 0 1px 2px rgb(16 18 22 / 0.05);
+  --shadow-raised: 0 2px 4px rgb(16 18 22 / 0.06), 0 18px 40px rgb(16 18 22 / 0.14);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1A1D23;
+  --surface: #23272F;
+  --surface-2: #2E333D;
+  --line: #363B46;
+  --line-soft: #2C3039;
+  --line-strong: #4F545F;
+  --input-line: #6B7079;
+  --focus: #6FB3D2;
+  --text: #E2E3E4;
+  --muted: #A9ACB2;
+  --accent: #6FB3D2;
+  --accent-strong: #A6D8EC;
+  --accent-soft: #1F3440;
+  --deny: #D08770;
+  --deny-soft: #3A2A25;
+  --tls: #B48EAD;
+  --tls-soft: #33293A;
+  --ok: #A3BE8C;
+  --ok-soft: #263224;
+  --soon: #D9B45A;
+  --soon-soft: #3A3220;
+  --side-bg: #14171C;
+  --side-line: #262A33;
+  --side-text: #C4C6CA;
+  --side-muted: #8E9198;
+  --side-hover: #1F232A;
+  --side-active: #1F3340;
+  --c1: #6FB3D2;
+  --c2: #D08770;
+  --c3: #B48EAD;
+  --c4: #EBCB8B;
+  --c-other: #6B7079;
+  --grid: #2C3039;
+  --row-hover: #283039;
+  --on-signal: #101216;
+  --shadow: none;
+  --shadow-raised: 0 18px 40px rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1A1D23;
+    --surface: #23272F;
+    --surface-2: #2E333D;
+    --line: #363B46;
+    --line-soft: #2C3039;
+    --line-strong: #4F545F;
+    --input-line: #6B7079;
+    --focus: #6FB3D2;
+    --text: #E2E3E4;
+    --muted: #A9ACB2;
+    --accent: #6FB3D2;
+    --accent-strong: #A6D8EC;
+    --accent-soft: #1F3440;
+    --deny: #D08770;
+    --deny-soft: #3A2A25;
+    --tls: #B48EAD;
+    --tls-soft: #33293A;
+    --ok: #A3BE8C;
+    --ok-soft: #263224;
+    --soon: #D9B45A;
+    --soon-soft: #3A3220;
+    --side-bg: #14171C;
+    --side-line: #262A33;
+    --side-text: #C4C6CA;
+    --side-muted: #8E9198;
+    --side-hover: #1F232A;
+    --side-active: #1F3340;
+    --c1: #6FB3D2;
+    --c2: #D08770;
+    --c3: #B48EAD;
+    --c4: #EBCB8B;
+    --c-other: #6B7079;
+    --grid: #2C3039;
+    --row-hover: #283039;
+    --on-signal: #101216;
+    --shadow: none;
+    --shadow-raised: 0 18px 40px rgb(0 0 0 / 0.45);
+  }
+}

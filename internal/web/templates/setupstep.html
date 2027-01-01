@@ -1,0 +1,21 @@
+{{/* setupstep: the steps of the commissioning without a link of their own.
+     Expects a setupctx. */}}
+{{define "setupstep"}}{{$d := .Page.Data.Extra}}{{$s := .Step}}{{$L := .Page.L}}
+{{if eq $s.ID "acl"}}
+  <a href="{{$d.AccessPath}}">{{$L.T "setup.acl.edit"}}</a>
+{{else if eq $s.ID "clients"}}
+  <div class="proxy-address">
+    {{if $d.Address}}<code>{{$d.Address}}</code>
+    <button type="button" class="button" data-copy="{{$d.Address}}" data-copied="{{$L.T "setup.copied"}}" hidden>{{$L.T "setup.copy"}}</button>
+    {{else}}<span>{{$L.T "setup.clients.address_unknown" $d.Port}}</span>{{end}}
+  </div>
+  {{$a := or $d.Address (printf "<%s>:%s" ($L.T "setup.address") $d.Port)}}
+  <div class="client-howto">
+    <div><h3>{{$L.T "setup.clients.windows"}}</h3><pre>netsh winhttp set proxy proxy-server="{{$a}}" bypass-list="&lt;local&gt;"</pre></div>
+    <div><h3>{{$L.T "setup.clients.apt"}}</h3><pre>/etc/apt/apt.conf.d/80proxy
+Acquire::http::Proxy "http://{{$a}}";
+Acquire::https::Proxy "http://{{$a}}";</pre></div>
+    <div><h3>{{$L.T "setup.clients.dnf"}}</h3><pre>/etc/dnf/dnf.conf, [main]
+proxy=http://{{$a}}</pre></div>
+  </div>
+{{end}}{{end}}

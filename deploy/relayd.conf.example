@@ -1,0 +1,27 @@
+# Optional example /etc/relayd.conf: relayd terminates TLS in front of
+# patchGate. patchGate serves HTTPS itself by default; use this only when
+# relayd should handle the certificate. Then set in config.yaml
+#
+#   http:
+#     listen: 127.0.0.1:8080
+#     tls: false
+#
+# (or the address under Settings, General). The key pair is read from
+# /etc/ssl/proxy.example.lan.crt and /etc/ssl/private/proxy.example.lan.key.
+
+ext_addr="192.0.2.10"
+
+table <patchgate> { 127.0.0.1 }
+
+http protocol "patchgate_https" {
+	tls keypair "proxy.example.lan"
+
+	match request header set "X-Forwarded-For" value "$REMOTE_ADDR"
+	match response header set "Strict-Transport-Security" value "max-age=31536000"
+}
+
+relay "patchgate" {
+	listen on $ext_addr port 443 tls
+	protocol "patchgate_https"
+	forward to <patchgate> port 8080
+}

@@ -1,0 +1,100 @@
+# What patchGate adds to the common assignment to IT-Grundschutz
+# (systemdoc/grundschutz.yaml in libgate) for the system documentation. The
+# longer manufacturer's statement is COMPLIANCE.md.
+edition: IT-Grundschutz-Kompendium, Edition 2023
+version: 2027-01-01
+modules:
+  - id: SYS.1.1
+    title: Allgemeiner Server
+    requirements:
+      - id: A33
+        level: H
+        chapters: [services, function]
+        system:
+          de: Das Zertifikat der Weboberfläche und gegebenenfalls die Zertifizierungsstelle der TLS-Prüfung sind mit Fingerabdruck dokumentiert.
+          en: The certificate of the web interface and, where used, the certificate authority of TLS inspection are documented with their fingerprints.
+        operator:
+          de: Festlegung der benötigten Wurzelzertifikate
+          en: Definition of the root certificates required
+  - id: NET.1.1
+    title: Netzarchitektur und -design
+    requirements:
+      - id: A12
+        level: B
+        chapters: [function]
+        system:
+          de: Ausgehende HTTP-, HTTPS- und FTP-Verbindungen der Clients werden über den Proxy nur zu freigegebenen Zielen zugelassen.
+          en: Outgoing HTTP, HTTPS and FTP connections of the clients are allowed through the proxy only to approved destinations.
+        operator:
+          de: Sperre des direkten Internetzugangs der Clients an der Firewall
+          en: Blocking of the clients' direct internet access at the firewall
+  - id: NET.3.2
+    title: Firewall
+    requirements:
+      - id: A2
+        level: B
+        chapters: [function, access]
+        system:
+          de: Allowlist-Ansatz für den Verkehr über den Proxy; Freigaben je Host oder Gruppe, auch für ganze Netze, auf Wunsch befristet
+          en: Allowlist approach for traffic through the proxy; approvals per host or group, also for whole networks, optionally limited in time
+        operator:
+          de: Regeln für den übrigen Verkehr, Zuständigkeiten, Dokumentation der Gründe
+          en: Rules for other traffic, responsibilities, documentation of the reasons
+      - id: A4
+        level: B
+        chapters: [hardening, changes]
+        system:
+          de: Änderungen am Proxy werden vor der Übernahme geprüft und im Audit-Log mit Person und Zeitpunkt erfasst.
+          en: Changes to the proxy are checked before they take effect and recorded in the audit log with person and time.
+        operator:
+          de: Dokumentation von Änderungen, die an der Konsole vorgenommen werden
+          en: Documentation of changes made at the console
+      - id: A9
+        level: B
+        chapters: [logging, function]
+        system:
+          de: Jede zugelassene und blockierte Anfrage an den Proxy wird protokolliert, Konfigurationsänderungen im Audit-Log.
+          en: Every allowed and blocked request to the proxy is logged, configuration changes in the audit log.
+        operator:
+          de: Aufbewahrung und Auswertung, Protokolle weiterer Firewall-Komponenten
+          en: Retention and evaluation, logs of other firewall components
+      - id: A21
+        level: S
+        chapters: [function]
+        system:
+          de: Die TLS-Prüfung ist abschaltbar und je Host, Gruppe oder Ziel steuerbar; der Zustand und die Ausnahmen sind dokumentiert.
+          en: TLS inspection can be switched off and controlled per host, group or destination; its state and the exceptions are documented.
+        operator:
+          de: Rechtsgrundlage, Information der Betroffenen, Beteiligung von Datenschutz und Personalvertretung
+          en: Legal basis, information of the persons concerned, involvement of data protection and staff representation
+  - id: OPS.1.1.5
+    title: Protokollierung
+    requirements:
+      - id: A3
+        level: B
+        chapters: [logging]
+        system:
+          de: Anfragen an den Proxy und Änderungen werden ab der Inbetriebnahme protokolliert.
+          en: Requests to the proxy and changes are logged from commissioning onwards.
+        operator:
+          de: Regelmäßige Stichproben
+          en: Regular spot checks
+      - id: A5
+        level: B
+        chapters: [logging, function]
+        system:
+          de: Einstellbare Aufbewahrungsfristen mit automatischer Löschung in der Datenbank
+          en: Configurable retention periods with automatic deletion in the database
+        operator:
+          de: Rechtsgrundlage, Festlegung der Fristen, auch für die Rotation des Zugriffsprotokolls von Squid und den Syslog-Server
+          en: Legal basis, definition of the periods, including the rotation of the access log of Squid and the syslog server
+      - id: A6
+        level: S
+        platform: true
+        chapters: [logging]
+        system:
+          de: Weiterleitung der Systemprotokolle, des Audit-Logs und wahlweise der Proxy-Zugriffe an einen zentralen Server, sofern eingerichtet
+          en: Forwarding of the system logs, the audit log and optionally the proxy requests to a central server, if configured
+        operator:
+          de: Betrieb des zentralen Protokollservers
+          en: Operation of the central log server

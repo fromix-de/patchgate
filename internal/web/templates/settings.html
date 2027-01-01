@@ -1,0 +1,356 @@
+{{/* producttab shows the settings tabs of patchGate. */}}
+{{define "producttab"}}{{$d := .Data}}{{$x := $d.Extra}}
+{{if eq $d.Tab "anomalies"}}
+{{$a := $x.Values.Anomalies}}{{$std := $x.Defaults.Anomalies}}
+{{$min := .L.T "settings.col.min_count"}}{{$days := .L.T "settings.col.days"}}{{$factor := .L.T "settings.factor"}}
+<form method="post" action="/settings/anomalies" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.anomalies"}}">
+  <p class="hint info">{{.L.T "settings.anomalies_hint"}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="ind-block_spike">{{.L.T "anomaly.block_spike.title"}}</label><span class="note">{{.L.T "anomaly.block_spike.explain"}}</span></th>
+        <td><input type="checkbox" id="ind-block_spike" name="block_spike" value="1"{{if $a.BlockSpike.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="ind-fan_out">{{.L.T "anomaly.fan_out.title"}}</label><span class="note">{{.L.T "anomaly.fan_out.explain"}}</span></th>
+        <td><input type="checkbox" id="ind-fan_out" name="fan_out" value="1"{{if $a.FanOut.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="ind-ip_destinations">{{.L.T "anomaly.ip_destinations.title"}}</label><span class="note">{{.L.T "anomaly.ip_destinations.explain"}}</span></th>
+        <td><input type="checkbox" id="ind-ip_destinations" name="ip_destinations" value="1"{{if $a.IPTargets.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="ind-unusual_hour">{{.L.T "anomaly.unusual_hour.title"}}</label><span class="note">{{.L.T "anomaly.unusual_hour.explain"}}</span></th>
+        <td><input type="checkbox" id="ind-unusual_hour" name="unusual_hour" value="1"{{if $a.UnusualHour.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="ind-denied_ports">{{.L.T "anomaly.denied_ports.title"}}</label><span class="note">{{.L.T "anomaly.denied_ports.explain"}}</span></th>
+        <td><input type="checkbox" id="ind-denied_ports" name="denied_ports" value="1"{{if $a.DeniedPorts.Enabled}} checked{{end}}></td></tr>
+      <tr><th scope="row"><label for="ind-silent_hosts">{{.L.T "anomaly.silent_hosts.title"}}</label><span class="note">{{.L.T "anomaly.silent_hosts.explain"}}</span></th>
+        <td><input type="checkbox" id="ind-silent_hosts" name="silent_hosts" value="1"{{if $a.SilentHosts.Enabled}} checked{{end}}></td></tr>
+    </tbody>
+  </table>
+  <details class="advanced">{{.Advanced}}
+  <table class="matrix">
+    <colgroup><col class="key"><col class="min-count"><col class="days"><col class="factor"></colgroup>
+    <thead><tr><th scope="col">{{.L.T "settings.col.indicator"}}</th><th scope="col">{{$min}}</th><th scope="col">{{$days}}</th><th scope="col">{{$factor}}</th></tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row"><strong>{{.L.T "anomaly.block_spike.title"}}</strong></th>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="block_spike_min" value="{{$a.BlockSpike.MinBlocks}}" data-default="{{$std.BlockSpike.MinBlocks}}" min="1" required class="num" aria-label="{{.L.T "settings.min_blocks"}}"><span class="unit">{{.L.T "settings.unit.blocks"}}</span></span></td>
+        <td data-label="{{$days}}"><span class="field"><input type="number" name="block_spike_baseline" value="{{$a.BlockSpike.BaselineDays}}" data-default="{{$std.BlockSpike.BaselineDays}}" min="1" max="90" required class="num" aria-label="{{.L.T "settings.baseline_days"}}"><span class="unit">{{.L.T "settings.unit.baseline"}}</span></span></td>
+        <td data-label="{{$factor}}"><input type="text" name="block_spike_factor" value="{{$a.BlockSpike.Factor}}" data-default="{{$std.BlockSpike.Factor}}" maxlength="8" inputmode="decimal" required class="num" aria-label="{{$factor}}"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong>{{.L.T "anomaly.fan_out.title"}}</strong></th>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="fan_out_destinations" value="{{$a.FanOut.Destinations}}" data-default="{{$std.FanOut.Destinations}}" min="1" required class="num" aria-label="{{.L.T "settings.destinations"}}"><span class="unit">{{.L.T "settings.unit.destinations"}}</span></span></td>
+        <td class="empty"></td><td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong>{{.L.T "anomaly.ip_destinations.title"}}</strong></th>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="ip_destinations_min" value="{{$a.IPTargets.MinRequests}}" data-default="{{$std.IPTargets.MinRequests}}" min="1" required class="num" aria-label="{{.L.T "settings.min_requests"}}"><span class="unit">{{.L.T "settings.unit.requests"}}</span></span></td>
+        <td class="empty"></td><td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong>{{.L.T "anomaly.unusual_hour.title"}}</strong></th>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="unusual_hour_min" value="{{$a.UnusualHour.MinRequests}}" data-default="{{$std.UnusualHour.MinRequests}}" min="1" required class="num" aria-label="{{.L.T "settings.min_requests"}}"><span class="unit">{{.L.T "settings.unit.requests"}}</span></span></td>
+        <td data-label="{{$days}}"><span class="field"><input type="number" name="unusual_hour_baseline" value="{{$a.UnusualHour.BaselineDays}}" data-default="{{$std.UnusualHour.BaselineDays}}" min="1" max="90" required class="num" aria-label="{{.L.T "settings.baseline_days"}}"><span class="unit">{{.L.T "settings.unit.baseline"}}</span></span></td>
+        <td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong>{{.L.T "anomaly.denied_ports.title"}}</strong></th>
+        <td data-label="{{$min}}"><span class="field"><input type="number" name="denied_ports_min" value="{{$a.DeniedPorts.MinRequests}}" data-default="{{$std.DeniedPorts.MinRequests}}" min="1" required class="num" aria-label="{{.L.T "settings.min_requests"}}"><span class="unit">{{.L.T "settings.unit.requests"}}</span></span></td>
+        <td class="empty"></td><td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong>{{.L.T "anomaly.silent_hosts.title"}}</strong></th>
+        <td class="empty"></td>
+        <td data-label="{{$days}}"><span class="field"><input type="number" name="silent_hosts_days" value="{{$a.SilentHosts.Days}}" data-default="{{$std.SilentHosts.Days}}" min="1" max="365" required class="num" aria-label="{{.L.T "settings.days"}}"><span class="unit">{{.L.T "settings.unit.silent"}}</span></span></td>
+        <td class="empty"></td>
+      </tr>
+      <tr>
+        <th scope="row"><strong>{{.L.T "settings.certificate_warning"}}</strong><span class="note">{{.L.T "settings.note.certificate_warning"}}</span></th>
+        <td class="empty"></td>
+        <td data-label="{{$days}}"><span class="field"><input type="number" name="certificate_warn_days" value="{{$a.Certificate.WarnDays}}" data-default="{{$std.Certificate.WarnDays}}" min="1" max="365" required class="num" aria-label="{{.L.T "settings.warn_days"}}"><span class="unit">{{.L.T "settings.unit.before_expiry"}}</span></span></td>
+        <td class="empty"></td>
+      </tr>
+    </tbody>
+  </table>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="count_ignored">{{.L.T "settings.count_ignored"}}</label></th>
+        <td><input type="checkbox" id="count_ignored" name="count_ignored" value="1" data-default="{{if $std.CountIgnored}}1{{end}}"{{if $a.CountIgnored}} checked{{end}}></td></tr>
+    </tbody>
+  </table>
+  </details>
+  {{template "savebar" .}}
+</form>
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "anomaly.exclusions"}}</h2>
+  <p class="hint">{{.L.T "anomaly.exclusions_hint"}}</p></div>
+  {{if $x.Exclusions}}{{template "reactionrows" reactionlist . $x.Exclusions true "/settings?tab=anomalies"}}{{else}}<p class="empty">{{.L.T "anomaly.exclusions_none"}}</p>{{end}}
+</section>
+
+{{else if eq $d.Tab "ports"}}
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "ports.title"}}</h2><p class="hint">{{.L.T "ports.explain"}}</p></div>
+  {{with $x.FirewallError}}<div class="flash error" role="alert">{{$.L.T "ports.firewall_error" .}}</div>{{end}}
+  {{if not $x.Table.Rows}}<div class="flash error" role="alert">{{.L.T "ports.empty"}}</div>{{end}}
+  {{if $x.HasTunnel}}<div class="flash warn" role="note">{{.L.T "ports.tunnel_warning"}}</div>{{end}}
+  {{.EditTable $x.Table}}
+</section>
+<section class="card">
+  <div class="section-head"><h2>{{.L.T "ports.protocols"}}</h2></div>
+  <dl class="facts">
+    {{range $x.Protocols}}<dt>{{$.L.T (printf "protocol.%s" .)}}</dt><dd>{{$.L.T (printf "protocol.%s.help" .)}}</dd>{{end}}
+  </dl>
+</section>
+
+{{else if eq $d.Tab "tls"}}
+{{template "tlstab" .}}
+
+{{else if eq $d.Tab "parent"}}
+<form method="post" action="/settings/parent" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.parent"}}">
+  <p class="hint info">{{.L.T "parent.hint"}}</p>
+  <p class="hint info">{{.L.T "parent.failure_hint"}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "parent.section.server"}}</th></tr>
+      <tr><th scope="row"><label for="parent_address">{{.L.T "parent.address"}}</label><span class="note">{{.L.T "parent.note.address"}}</span></th>
+        <td><span class="field"><input type="text" id="parent_address" name="parent_address" value="{{$x.Address}}" maxlength="253" placeholder="proxy.example.org" class="mono" spellcheck="false" autocomplete="off">
+          <span aria-hidden="true">:</span> <input type="number" name="parent_port" value="{{$x.Port}}" min="1" max="65535" step="1" inputmode="numeric" placeholder="3128" class="num port" aria-label="{{.L.T "settings.port"}}"></span>{{if $x.ByName}}<p class="hint">{{.L.T "parent.by_name"}}</p>{{end}}</td></tr>
+    </tbody>
+  </table>
+  <details class="advanced">{{.Advanced}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr class="group"><th colspan="2" scope="colgroup">{{.L.T "parent.section.login"}}<span class="note">{{.L.T "parent.login_hint"}}</span></th></tr>
+      <tr><th scope="row"><label for="parent_username">{{.L.T "parent.username"}}</label></th>
+        <td><input type="text" id="parent_username" data-default="" name="parent_username" value="{{$x.Username}}" maxlength="128" spellcheck="false" autocomplete="off"></td></tr>
+      <tr><th scope="row"><label for="parent_password">{{.L.T "parent.password"}}</label><span class="note keep">{{if $x.HasPassword}}{{.L.T "parent.note.password_kept"}}{{else}}{{.L.T "parent.note.password"}}{{end}}</span></th>
+        <td><input type="password" id="parent_password" data-default="" name="parent_password" maxlength="128" autocomplete="new-password"{{if $x.HasPassword}} placeholder="{{.L.T "parent.password_stored"}}"{{end}}></td></tr>
+      </tbody><tbody><tr class="group"><th colspan="2" scope="colgroup">{{.L.T "parent.section.direct"}}</th></tr>
+      <tr><th scope="row"><label for="parent_direct">{{.L.T "parent.direct"}}</label><span class="note">{{.L.T "parent.note.direct"}}</span></th>
+        <td><textarea id="parent_direct" data-default="" name="parent_direct" rows="6" maxlength="20000" class="mono" spellcheck="false" placeholder="wsus.example.local&#10;10.0.0.0/8">{{$x.Direct}}</textarea></td></tr>
+    </tbody>
+  </table>
+  </details>
+  {{template "savebar" .}}
+</form>
+{{else if eq $d.Tab "errorpage"}}
+<form method="post" action="/settings/errorpage" class="card" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "settings.tab.errorpage"}}">
+  <p class="hint info">{{.L.T "errorpage.hint"}}</p>
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="errorpage_organization">{{.L.T "errpage.organization"}}</label><span class="note">{{.L.T "errorpage.note.organization"}}</span></th>
+        <td><input type="text" id="errorpage_organization" name="errorpage_organization" value="{{$x.Organization}}" maxlength="200" autocomplete="off"></td></tr>
+      <tr><th scope="row"><label for="errorpage_contact">{{.L.T "errpage.contact"}}</label><span class="note">{{.L.T "errorpage.note.contact"}}</span></th>
+        <td><input type="text" id="errorpage_contact" name="errorpage_contact" value="{{$x.Contact}}" maxlength="200" autocomplete="off"></td></tr>
+    </tbody>
+  </table>
+  <details class="advanced">{{.Advanced}}
+  <table class="props">
+    <colgroup><col class="key"><col></colgroup>
+    <tbody>
+      <tr><th scope="row"><label for="errorpage_note">{{.L.T "errorpage.note"}}</label><span class="note">{{.L.T "errorpage.note.note"}}</span></th>
+        <td><textarea id="errorpage_note" data-default="" name="errorpage_note" rows="4" maxlength="1000">{{$x.Note}}</textarea></td></tr>
+      <tr><th scope="row"><label for="errorpage_language">{{.L.T "errorpage.language"}}</label></th>
+        <td><select id="errorpage_language" data-default="" name="errorpage_language"><option value="">{{.L.T "errorpage.language_default"}}</option>{{range $d.Languages}}<option value="{{.}}"{{if eq . $x.Language}} selected{{end}}>{{langname .}}</option>{{end}}</select></td></tr>
+    </tbody>
+  </table>
+  </details>
+  {{template "savebar" .}}
+</form>
+{{end}}
+{{end}}
+
+{{/* webcertnote points from the certificate of the web interface to the one
+     for TLS inspection. */}}
+{{define "webcertnote"}} <a href="/settings?tab=tls">{{.L.T "settings.tab.tls"}}</a>.{{end}}
+
+{{/* tlstab sets up TLS inspection: state and steps, then the certificates
+     of the modes. */}}
+{{define "tlstab"}}
+{{$d := .Data}}
+{{$t := $d.Extra.TLSSetup}}
+{{$st := $t.State}}
+{{$mode := .L.T (printf "cert.mode.%s" $st.Mode)}}
+{{$ready := and $t.CertReady $st.ListenOK}}
+{{$settled := and $st.Active (not $t.Cert.Expiring) (not $t.PortLines) (not $d.Extra.CertError)}}
+<section class="card stack">
+  <div class="section-head"><h2>{{.L.T "tls.status"}}</h2></div>
+  {{if $st.Active}}
+  <p class="verdict-line ok">{{.L.T "tls.state_active" $mode (datetime $t.Cert.Status.Cert.NotAfter)}}</p>
+  {{else if $st.Enabled}}
+  <p class="verdict-line fail">{{.L.T "tls.state_blocked"}}</p>
+  {{else}}
+  <p>{{.L.T "tls.state_off"}}</p>
+  {{end}}
+  {{with $t.PortLines}}
+  <div class="flash error" role="alert">
+    <p>{{$.L.T "tls.port_lines"}}</p>
+    <pre class="file">{{range .}}{{.}}
+{{end}}</pre>
+  </div>
+  {{end}}
+  {{/* Folded once everything is done and nothing needs attention. */}}
+  <details class="explain"{{if not $settled}} open{{end}}>
+  <summary>{{.L.T "tls.steps"}}</summary>
+  <ol class="steps numbered">
+    <li class="{{if $t.CertReady}}done{{else}}current{{end}}">
+      <strong>{{.L.T "tls.step_cert"}}</strong>
+      {{if $d.Extra.CertError}}<p>{{.L.T "cert.helper_error"}} <span class="mono">{{$d.Extra.CertError}}</span></p>
+      {{else if $t.CertReady}}<p>{{.L.T "tls.cert_ready" $mode (datetime $t.Cert.Status.Cert.NotAfter)}}{{if $t.Cert.Expiring}} <span class="chip warn">{{.L.T "tls.cert_expiring" $t.Cert.Days}}</span>{{end}}</p>
+      {{else if $t.Cert.Status.Found}}<p>{{.L.T "tls.cert_unusable" $mode}}</p>
+      {{else}}<p>{{.L.T "tls.cert_missing" $mode}}</p>{{end}}
+      <p><a href="#mode-{{$st.Mode}}">{{if $t.CertReady}}{{.L.T "tls.cert_change"}}{{else}}{{.L.T "tls.cert_setup"}}{{end}}</a></p>
+    </li>
+    <li class="{{if $st.Active}}done{{else if $t.CertReady}}current{{end}}">
+      <strong>{{.L.T "tls.step_distribute"}}</strong>
+      {{if $t.Cert.Status.Cert}}
+      {{template "cadownload" (certctx $ $t.Cert)}}
+      <p class="hint">{{.L.T "tls.distribute_hint"}}</p>
+      {{else}}<p class="hint">{{.L.T "tls.needs_certificate"}}</p>{{end}}
+    </li>
+    <li class="{{if $st.ListenOK}}done{{else}}current{{end}}">
+      <strong>{{.L.T "tls.step_listen"}}</strong>
+      <p><a href="#listen">{{.L.T "tls.listen"}}</a></p>
+    </li>
+    <li class="{{if $st.Active}}done{{else if $ready}}current{{end}}">
+      <strong>{{.L.T "tls.step_enable"}}</strong>
+      <p>{{if $ready}}<a href="#tls-enabled">{{.L.T "tls.switch"}}</a>{{else}}{{.L.T "tls.enable_blocked"}}{{end}}</p>
+    </li>
+  </ol>
+  </details>
+</section>
+
+{{/* Two forms: in a pair the address belongs to the node, the switch to both
+     (product.go, Local). The page header saves them together. */}}
+<section class="card stack">
+  <div class="section-head"><h2>{{.L.T "tls.section.operation"}}</h2></div>
+  <form method="post" action="/settings/tls/listen" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "tls.listen"}}">
+    <table class="props">
+      <colgroup><col class="key"><col></colgroup>
+      <tbody>
+        <tr><th scope="row"><label for="listen">{{.L.T "tls.listen"}}</label><span class="note">{{.L.T "tls.listen_hint"}}</span></th>
+          <td><input type="text" id="listen" name="listen" value="{{$st.Listen}}" required maxlength="100" class="mono" spellcheck="false" autocomplete="off"></td></tr>
+      </tbody>
+    </table>
+    {{template "savebar" .}}
+  </form>
+  {{$locked := and (not $ready) (not $st.Enabled)}}
+  <form method="post" action="/settings/tls/enable" data-draft>{{template "csrf" .}}<input type="hidden" name="_draft" value="1"><input type="hidden" name="_title" value="{{.L.T "tls.title"}}">
+    <table class="props">
+      <colgroup><col class="key"><col></colgroup>
+      <tbody>
+        <tr><th scope="row"><label for="tls-enabled">{{.L.T "tls.switch"}}</label></th>
+          <td><input type="checkbox" id="tls-enabled" name="enabled" value="1"{{if $st.Enabled}} checked{{end}}{{if $locked}} disabled{{end}}></td></tr>
+      </tbody>
+    </table>
+    {{if $locked}}<p>{{.L.T "tls.enable_blocked"}}</p>{{end}}
+    {{template "savebar" .}}
+  </form>
+  <p>{{.L.T "tls.restart_hint"}}</p>
+</section>
+
+<section class="card stack">
+  <div class="section-head"><h2>{{.L.T "cert.heading"}}</h2>
+  <p class="hint info">{{.L.T "cert.intro_more"}}</p>
+  <p class="hint info">{{.L.T "cert.not_webui"}} <a href="/settings?tab=web">{{.L.T "settings.tab.web"}}</a>.</p>
+  <p>{{.L.T "cert.intro"}}</p></div>
+  {{with $d.Extra.CertError}}<div class="flash error" role="alert">{{$.L.T "cert.helper_error"}} <span class="mono">{{.}}</span></div>{{end}}
+  {{.EditTable (certtable $ $d.Extra)}}
+  <form class="form-actions" method="post" action="/settings/certificate/refresh">{{template "csrf" .}}<button>{{.L.T "cert.refresh"}}</button></form>
+</section>
+
+<section class="card stack">
+  <div class="section-head"><h2>{{.L.T "tls.exceptions"}}</h2><p class="hint">{{.L.T "tls.exceptions_explain"}}</p></div>
+  {{$e := $d.Extra.Exceptions}}
+  {{if not $t.CertReady}}<p class="hint">{{.L.T "tls.needs_certificate"}}</p>{{end}}
+  {{if not $e.Rows}}<p class="empty">{{.L.T "tls.exceptions_none"}}</p>{{end}}
+  {{if or $e.Rows $e.New}}{{.EditTable $e}}{{end}}
+  <details class="explain">
+    <summary>{{.L.T "tls.explain_toggle"}}</summary>
+    <p class="hint">{{.L.T "tls.explain"}}</p>
+  </details>
+</section>
+{{end}}
+
+{{/* certbody is what the row of a mode opens to (certTable). It expects a
+     certContext. */}}
+{{define "certbody"}}{{$p := .Page}}{{$d := $p.Data}}{{$v := .View}}
+<p>{{$p.L.T (printf "cert.mode.%s.hint" $v.Mode)}}</p>
+{{if not $v.Selected}}
+<form method="post" action="/settings/certificate/mode"{{if tlsactive}} data-confirm="{{$p.L.T "cert.confirm_mode"}}"{{end}}>{{template "csrf" $p}}<input type="hidden" name="mode" value="{{$v.Mode}}">
+  <button>{{$p.L.T "cert.use_mode"}}</button>
+</form>
+{{end}}
+{{if not $d.Extra.CertError}}
+{{template "certfacts" .}}
+{{if eq $v.Mode "manual"}}
+<p>{{$p.L.T "cert.manual_hint" $v.Status.CertFile}}</p>
+{{else if eq $v.Mode "csr"}}
+{{template "csrsteps" $p}}
+{{else}}
+{{template "caform" .}}
+{{end}}
+{{end}}
+{{end}}
+
+{{define "csrsteps"}}
+{{$d := .Data}}
+<h3>{{.L.T "cert.new_heading"}}</h3>
+<ol class="steps numbered">
+  <li class="{{if $d.Extra.Pending}}done{{else}}current{{end}}">
+    <strong>{{.L.T "cert.step_csr"}}</strong>
+    {{if $d.Extra.Pending}}
+    <p>{{.L.T "cert.pending" $d.Extra.Pending.Subject $d.Extra.Pending.KeyType (datetime $d.Extra.Pending.CreatedAt)}}</p>
+    {{else}}
+    <form method="post" action="/settings/certificate/csr" class="inline">{{template "csrf" .}}
+      <label>{{.L.T "cert.common_name"}} <input type="text" name="common_name" maxlength="64" required value="patchGate Proxy CA"></label>
+      <label>{{.L.T "cert.organization"}} <input type="text" name="organization" maxlength="64"></label>
+      <label>{{.L.T "cert.key_type"}}
+        <select name="key_type">{{range $d.KeyTypes}}<option value="{{.}}">{{$.L.T (printf "cert.key.%s" .)}}</option>{{end}}</select>
+      </label>
+      <button class="primary">{{.L.T "cert.create_csr"}}</button>
+    </form>
+    <p class="hint info">{{.L.T "cert.csr_hint"}}</p>
+    {{end}}
+  </li>
+  <li class="{{if $d.Extra.Pending}}current{{end}}">
+    <strong>{{.L.T "cert.step_sign"}}</strong>
+    {{if $d.Extra.Pending}}
+    <p>{{.L.T "cert.sign_hint"}}</p>
+    <p><a class="button" href="/settings/certificate/csr">{{.L.T "cert.download_csr"}}</a></p>
+    <pre class="file">{{$d.Extra.Pending.CSR}}</pre>
+    {{end}}
+  </li>
+  <li class="{{if $d.Extra.Pending}}current{{end}}">
+    <strong>{{.L.T "cert.step_install"}}</strong>
+    {{if $d.Extra.Pending}}
+    <form method="post" action="/settings/certificate/install" enctype="multipart/form-data" class="stack">{{template "csrf" .}}
+      <label>{{.L.T "cert.upload_file"}} <input type="file" name="certificate" accept=".pem,.crt,.cer"></label>
+      <label>{{.L.T "cert.upload_text"}} <textarea name="certificate_text" rows="6" class="mono" spellcheck="false"></textarea></label>
+      <p class="hint info">{{.L.T "cert.install_hint"}}</p>
+      <div class="buttons"><button class="primary">{{.L.T "cert.install"}}</button></div>
+    </form>
+    <form method="post" action="/settings/certificate/discard" data-confirm="{{.L.T "cert.confirm_discard"}}">{{template "csrf" .}}
+      <button class="danger">{{.L.T "cert.discard"}}</button>
+    </form>
+    {{end}}
+  </li>
+</ol>
+{{end}}
+
+{{/* caform creates or replaces the local root CA. It expects a certContext. */}}
+{{define "caform"}}{{$p := .Page}}{{$d := $p.Data}}
+<h3>{{if .View.Status.Found}}{{$p.L.T "cert.ca_renew_heading"}}{{else}}{{$p.L.T "cert.ca_heading"}}{{end}}</h3>
+<form method="post" action="/settings/certificate/ca" class="inline"{{if .View.Status.Found}} data-confirm="{{$p.L.T "cert.confirm_replace_ca"}}"{{end}}>{{template "csrf" $p}}
+  <label>{{$p.L.T "cert.common_name"}} <input type="text" name="common_name" maxlength="64" required value="patchGate Proxy CA"></label>
+  <label>{{$p.L.T "cert.organization"}} <input type="text" name="organization" maxlength="64"></label>
+  <label>{{$p.L.T "cert.key_type"}}
+    <select name="key_type">{{range $d.KeyTypes}}<option value="{{.}}">{{$p.L.T (printf "cert.key.%s" .)}}</option>{{end}}</select>
+  </label>
+  <label>{{$p.L.T "cert.validity_years"}}
+    <select name="validity_years">{{range $d.Extra.Validity}}<option value="{{.}}">{{$p.L.T "cert.years" .}}</option>{{end}}</select>
+  </label>
+  <button class="primary">{{if .View.Status.Found}}{{$p.L.T "cert.ca_renew"}}{{else}}{{$p.L.T "cert.ca_create"}}{{end}}</button>
+</form>
+<p class="hint info">{{$p.L.T "cert.ca_hint"}}</p>
+{{end}}

@@ -1,0 +1,10 @@
+/build/
+*.db
+*.db-wal
+*.db-shm
+
+/docs/screenshots/
+
+# Common part of the installer, copied from libgate for a build on OpenBSD.
+/deploy/install-lib.sh
+/deploy/patchgate

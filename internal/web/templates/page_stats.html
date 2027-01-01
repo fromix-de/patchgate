@@ -1,0 +1,39 @@
+{{define "heading"}}{{template "noheading"}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+{{template "statshead" .}}
+
+<section class="card stats-main" aria-labelledby="timeline-heading">
+  <div class="kpi-band" data-stats-part="kpis">
+    <div class="kpi">
+      <span class="kpi-label">{{.L.T "dashboard.requests"}}</span>
+      <span class="kpi-value">{{count .L $d.Totals.Requests}}</span>
+    </div>
+    <div class="kpi kpi-denied">
+      <span class="kpi-label">{{.L.T "dashboard.denied"}}</span>
+      <span class="kpi-value">{{count .L $d.Totals.Denied}}</span>
+      <span class="sub">{{.L.T "dashboard.denied_share" (percent .L $d.DeniedPercent)}}</span>
+    </div>
+    <a class="kpi" href="/clients">
+      <span class="kpi-label">{{.L.T "dashboard.clients"}}</span>
+      <span class="kpi-value">{{count .L $d.Totals.Clients}}</span>
+    </a>
+    <div class="kpi">
+      <span class="kpi-label">{{.L.T "dashboard.hosts"}}</span>
+      <span class="kpi-value">{{count .L $d.Totals.Hosts}}</span>
+    </div>
+    <a class="kpi" href="/rules">
+      <span class="kpi-label">{{.L.T "dashboard.rules"}}</span>
+      <span class="kpi-value">{{count .L $d.ActiveRules}}</span>
+      <span class="sub">{{.L.T "dashboard.expiring" $d.ExpiringRules}}</span>
+    </a>
+  </div>
+
+  {{template "timeline" .}}
+</section>
+
+{{template "shares" .}}
+
+{{template "toplists" .}}
+{{end}}
+

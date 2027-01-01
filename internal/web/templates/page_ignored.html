@@ -1,0 +1,6 @@
+{{define "content"}}
+{{template "logtabs" .}}
+<p class="hint">{{.L.T "ignored.intro"}}</p>
+{{if .Data.Table.Rows}}{{.EditTable .Data.Table}}
+{{else}}<p class="empty">{{.L.T "ignored.none"}}</p>{{end}}
+{{end}}
