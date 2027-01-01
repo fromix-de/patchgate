@@ -47,6 +47,7 @@ flowchart LR
 | **26 ready-made allow lists** | Windows Update and WSUS, Debian, Ubuntu, Red Hat, SUSE, the BSDs and more, plus network and firewall devices by Cisco, Fortinet, Palo Alto Networks, Sophos, LANCOM, HPE Aruba and Juniper. |
 | **Groups instead of single rules** | Put systems into groups, assign allow lists, done. Exceptions stay marked as such. |
 | **Approve from the live log** | Open a blocked request, choose destination and scope, approve it or ignore it for good. |
+| **Whole networks** | Assign a network to a group in one step, with exceptions for single addresses. |
 | **Temporary exceptions** | An approval ends by itself if you want it to. The overview reminds you before it expires. |
 | **Access check** | Answers for every host whether it reaches a destination and which rule decides that. |
 | **Optional TLS inspection** | The default is passing through. For individual groups, hosts, lists or destinations patchGate can inspect connections and approve them down to the URL, with an intermediate CA from your PKI and exceptions. |
@@ -60,7 +61,7 @@ flowchart LR
 | **Audit log** | Every change made in the interface with person, time and address, kept for 730 days, can be filtered and exported as PDF. |
 | **A record of every request** | Allowed and blocked, with host, destination and result in the live log. Audit log and requests go to your syslog server if you want, also over TLS. |
 | **Statistics** | Timeline, hosts and destinations for up to a year, with continuous zoom. |
-| **Daily e-mail** | New hosts, anomalies and faults in one message. Without events there is none. |
+| **Daily e-mail** | New hosts, anomalies and faults in one message, faults immediately if you want. Without events there is none. |
 
 ### Operate reliably
 
@@ -71,7 +72,8 @@ With gateOS as the foundation you also get:
 | **High availability** | Two nodes with shared addresses and synchronised configuration. If one fails, the other takes over. |
 | **Changes with a way back** | Changes are collected in a draft and checked before they apply. Risky changes to network and access are taken back after 120 seconds unless someone confirms them. |
 | **Signed updates** | patchGate, gateOS, OpenBSD patches and packages on one page, only with a valid signature, also without internet access. |
-| **Backup** | Automatically every night, plus an encrypted full backup for replacement hardware. |
+| **Backup** | Automatically every night, optionally encrypted to another system, plus a full backup for replacement hardware. |
+| **Network connection** | IPv6 in addition to IPv4 on every interface, LACP bundles and VLANs. |
 | **Separated networks** | Administration, clients and internet use interfaces of their own and separate routing domains. |
 | **Monitoring** | SNMPv3, read-only, tested with Checkmk. |
 
@@ -81,7 +83,8 @@ With gateOS as the foundation you also get:
 |---|---|
 | **No cloud required, no telemetry** | No vendor account, no externally loaded content, no usage data to FROMIX or third parties. |
 | **Internal addresses stay internal** | The destinations learn neither the address of your systems nor the name of the proxy. |
-| **Open source** | MIT licence. OpenBSD and the proxy server Squid underneath are open source as well. |
+| **Open source** | MIT licence, with a software bill of materials (SBOM) for each version. OpenBSD and the proxy server Squid underneath are open source as well. |
+| **Separated duties** | Six roles from approval to auditing, optionally a second factor for each account and sign-in through Active Directory or LDAP. |
 | **Minimal privileges** | The service runs without root privileges and sees only the files it needs (`pledge`, `unveil`). |
 | **Accessible and bilingual** | Designed for WCAG 2.1 AA and BITV 2.0, usable by keyboard, light and dark, German and English. |
 
@@ -119,7 +122,8 @@ available.
   otherwise the proxy can be bypassed.
 - **It does not distribute updates.** Releasing and installing patches remains the task of your patch management.
 - **It does not scan content for malware**, not even in decrypted TLS connections.
-- **Signing in has no second factor.** Restrict access to the administration network.
+- **The second factor is off by default.** Every account switches it on itself. One-time codes do not protect against a
+  forged sign-in page; restrict access to the administration network.
 - **The cluster has been tested with virtual machines**, not yet on dedicated hardware.
 
 The controlled acceptance of log data is the task of [syslogGate](https://github.com/fromix-de/sysloggate).

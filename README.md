@@ -47,6 +47,7 @@ flowchart LR
 | **26 fertige Freigabelisten** | Windows Update und WSUS, Debian, Ubuntu, Red Hat, SUSE, BSD und weitere, dazu Netzwerk- und Firewall-Geräte von Cisco, Fortinet, Palo Alto Networks, Sophos, LANCOM, HPE Aruba und Juniper. |
 | **Gruppen statt Einzelregeln** | Systeme in Gruppen ordnen, Freigabelisten zuweisen, fertig. Ausnahmen bleiben als solche gekennzeichnet. |
 | **Freigeben aus dem Live-Log** | Eine blockierte Anfrage öffnen, Ziel und Geltungsbereich wählen, freigeben oder dauerhaft ignorieren. |
+| **Ganze Netze** | Ein Netz in einem Schritt einer Gruppe zuordnen, mit Ausnahmen für einzelne Adressen. |
 | **Befristete Ausnahmen** | Eine Freigabe endet auf Wunsch von selbst. Vor dem Ablauf erinnert die Übersicht daran. |
 | **Zugriffsprüfung** | Beantwortet für jeden Host, ob er ein Ziel erreicht und welche Regel das entscheidet. |
 | **TLS optional aufbrechen** | Standard ist Durchleiten. Für einzelne Gruppen, Hosts, Listen oder Ziele kann patchGate Verbindungen prüfen und bis auf die URL genau freigeben, mit Zwischen-CA aus Ihrer PKI und Ausnahmen. |
@@ -60,7 +61,7 @@ flowchart LR
 | **Audit-Log** | Jede Änderung über die Oberfläche mit Person, Zeitpunkt und Adresse, 730 Tage aufbewahrt, filterbar und als PDF exportierbar. |
 | **Protokoll jeder Anfrage** | Erlaubt und blockiert, mit Host, Ziel und Ergebnis im Live-Log. Audit-Log und Zugriffe gehen auf Wunsch an Ihren Syslog-Server, auch über TLS. |
 | **Statistik** | Verlauf, Hosts und Ziele über bis zu ein Jahr, stufenlos vergrößerbar. |
-| **Tägliche E-Mail** | Neue Hosts, Auffälligkeiten und Störungen in einer Nachricht. Ohne Ereignisse kommt keine. |
+| **Tägliche E-Mail** | Neue Hosts, Auffälligkeiten und Störungen in einer Nachricht, Störungen auf Wunsch sofort. Ohne Ereignisse kommt keine. |
 
 ### Zuverlässig betreiben
 
@@ -71,7 +72,8 @@ Mit gateOS als Unterbau kommt dazu:
 | **Hochverfügbarkeit** | Zwei Knoten mit gemeinsamen Adressen und abgeglichener Konfiguration. Fällt einer aus, übernimmt der andere. |
 | **Ändern mit Rückweg** | Änderungen sammeln sich in einem Entwurf und werden geprüft, bevor sie gelten. Riskante Änderungen an Netz und Zugang nimmt das System nach 120 Sekunden zurück, wenn niemand sie bestätigt. |
 | **Signierte Aktualisierungen** | patchGate, gateOS, OpenBSD-Korrekturen und Pakete auf einer Seite, nur mit gültiger Signatur, auch ohne Internetzugang. |
-| **Sicherung** | Jede Nacht automatisch, dazu eine verschlüsselte Gesamtsicherung für Ersatzhardware. |
+| **Sicherung** | Jede Nacht automatisch, auf Wunsch verschlüsselt auf ein anderes System, dazu eine Gesamtsicherung für Ersatzhardware. |
+| **Anbindung ans Netz** | IPv6 zusätzlich zu IPv4 auf jeder Schnittstelle, Bündel mit LACP und VLANs. |
 | **Getrennte Netze** | Verwaltung, Clients und Internet liegen auf eigenen Schnittstellen und in getrennten Routing-Domains. |
 | **Überwachung** | SNMPv3 nur lesend, geprüft mit Checkmk. |
 
@@ -81,7 +83,8 @@ Mit gateOS als Unterbau kommt dazu:
 |---|---|
 | **Kein Cloud-Zwang, keine Telemetrie** | Kein Konto beim Hersteller, keine nachgeladenen Inhalte, keine Nutzungsdaten an FROMIX oder Dritte. |
 | **Interne Adressen bleiben intern** | Die Ziele erfahren weder die Adresse Ihrer Systeme noch den Namen des Proxys. |
-| **Offener Quellcode** | MIT-Lizenz. Auch OpenBSD und der Proxy-Server Squid darunter sind quelloffen. |
+| **Offener Quellcode** | MIT-Lizenz, mit Software-Stückliste (SBOM) je Version. Auch OpenBSD und der Proxy-Server Squid darunter sind quelloffen. |
+| **Getrennte Aufgaben** | Sechs Rollen von der Freigabe bis zur Revision, auf Wunsch zweiter Faktor je Konto und Anmeldung über Active Directory oder LDAP. |
 | **Minimale Rechte** | Der Dienst läuft ohne root-Rechte und sieht nur die Dateien, die er braucht (`pledge`, `unveil`). |
 | **Barrierearm und zweisprachig** | Ausgerichtet auf WCAG 2.1 AA und BITV 2.0, mit der Tastatur bedienbar, hell und dunkel, Deutsch und Englisch. |
 
@@ -119,7 +122,8 @@ entfallen dann.
   der Proxy umgehen.
 - **Es verteilt keine Updates.** Freigabe und Installation von Patches bleiben Aufgabe Ihrer Patchverwaltung.
 - **Es prüft Inhalte nicht auf Schadsoftware**, auch nicht in aufgebrochenen TLS-Verbindungen.
-- **Die Anmeldung kennt keinen zweiten Faktor.** Beschränken Sie den Zugang auf das Verwaltungsnetz.
+- **Der zweite Faktor ist ab Werk aus.** Jedes Konto schaltet ihn selbst ein. Einmalcodes schützen nicht vor einer
+  gefälschten Anmeldeseite; beschränken Sie den Zugang auf das Verwaltungsnetz.
 - **Der Cluster ist mit virtuellen Maschinen erprobt**, noch nicht auf eigener Hardware.
 
 Die kontrollierte Annahme von Protokolldaten übernimmt der Baustein

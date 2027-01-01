@@ -333,7 +333,7 @@ The menu is arranged by task, one topic per page:
 |---|---|
 | Network | Interfaces and roles¹, Routing¹, Parent proxy |
 | Security | Ports & protocols, TLS inspection, Access lists¹, Web interface |
-| Users | Web users (with the minimum password length), System accounts (SSH)¹ |
+| Users | Web users (with the minimum password length), Directory service, System accounts (SSH)¹ |
 | Notifications | E-mail, Indicators, Syslog¹ |
 | Approvals and display | Approvals, Display, Proxy error pages |
 | Operation | Status and services¹, Updates¹, Backup, NTP and time zone¹, Monitoring (SNMP)¹, Retention, High availability¹, Backup on another system¹, Maintenance¹, Documentation, Expert view |
@@ -747,7 +747,7 @@ actual state. The document is written in German.
 ![Page "Documentation" with the details of the operator and documents created so far](images/en/documentation.webp)
 
 *Settings › Documentation* (group Operation) creates a single PDF that describes the whole system at the time of
-creation. The function is available to administrators only, because the document contains
+creation. The function is available to all roles except approval and viewer. The document contains
 security-relevant details of the configuration. Protect it accordingly.
 
 | Cover | Mapping to IT-Grundschutz |

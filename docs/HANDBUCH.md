@@ -347,7 +347,7 @@ Das Menü ist nach Aufgaben gegliedert, je Seite ein Thema:
 |---|---|
 | Netzwerk | Schnittstellen und Rollen¹, Routing¹, Übergeordneter Proxy |
 | Sicherheit | Ports & Protokolle, TLS-Prüfung, Zugriffslisten¹, Weboberfläche |
-| Benutzer | Webbenutzer (mit Mindestlänge der Kennwörter), Systemkonten (SSH)¹ |
+| Benutzer | Webbenutzer (mit Mindestlänge der Kennwörter), Verzeichnisdienst, Systemkonten (SSH)¹ |
 | Benachrichtigungen | E-Mail, Auffälligkeiten, Syslog¹ |
 | Freigaben und Anzeige | Freigaben, Darstellung, Fehlerseiten des Proxys |
 | Betrieb | Status und Dienste¹, Aktualisierungen¹, Sicherung, NTP und Zeitzone¹, Überwachung (SNMP)¹, Aufbewahrung, Hochverfügbarkeit¹, Externe Sicherung¹, Wartung¹, Dokumentation, Expertenansicht |
@@ -768,8 +768,8 @@ es aus dem tatsächlichen Zustand.
 ![Seite „Dokumentation“ mit Angaben des Betreibers und bereits erstellten Dokumenten](images/de/documentation.webp)
 
 *Einstellungen › Dokumentation* (Gruppe Betrieb) erstellt ein einzelnes PDF, das das gesamte System zum Zeitpunkt
-der Erstellung beschreibt. Die Funktion steht nur Administratoren zur Verfügung, weil das
-Dokument sicherheitsrelevante Angaben zur Konfiguration enthält. Es ist entsprechend zu
+der Erstellung beschreibt. Die Funktion steht allen Rollen außer Freigabe und Betrachter zur Verfügung. Das
+Dokument enthält sicherheitsrelevante Angaben zur Konfiguration. Es ist entsprechend zu
 schützen.
 
 | Deckblatt | Zuordnung zum IT-Grundschutz |

@@ -57,7 +57,7 @@ zeitweise im Arbeitsspeicher vor.
 |---|---|---|
 | TLS wird standardmäßig durchgeleitet | Inhalte und genaue Adressen bleiben verborgen, sichtbar ist nur der Hostname. | Bei eingeschalteter TLS-Prüfung liegen Inhalte entschlüsselt in Squid vor, und vollständige Adressen stehen im Log. |
 | Entschlüsselung nur gezielt | je Host, Gruppe, Ziel oder Freigabeliste, mit Ausnahmen | Die Auswahl treffen Administratoren; ein Vier-Augen-Prinzip gibt es nicht. |
-| Rollen | Administrator und Betrachter, persönliche Konten | **Auch Betrachter sehen das Live-Log.** Anmeldung mit Benutzername und Kennwort, auf Wunsch über das eigene Verzeichnis (LDAPS); der zweite Faktor ist je Konto einschaltbar, ab Werk aus |
+| Rollen | Sechs Rollen mit abgestuften Rechten, persönliche Konten | **Auch Betrachter sehen das Live-Log.** Anmeldung mit Benutzername und Kennwort, auf Wunsch über das eigene Verzeichnis (LDAPS); der zweite Faktor ist je Konto einschaltbar, ab Werk aus |
 | Audit-Log | Änderungen sind nachvollziehbar. | Das Lesen des Live-Logs wird nicht protokolliert. |
 | Minimale Rechte des Dienstes | begrenzt die Folgen eines Angriffs | Datenträger und Sicherungen sind nicht verschlüsselt. |
 
