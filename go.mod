@@ -5,7 +5,7 @@ go 1.27
 toolchain go1.27.5
 
 require (
-	github.com/fromix-de/libgate v1.0.0
+	github.com/fromix-de/libgate v1.0.1-0.20270101173358-a68fe57d0504
 	gopkg.in/yaml.v3 v3.0.1
 )
 
