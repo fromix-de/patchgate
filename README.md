@@ -150,7 +150,7 @@ Die kontrollierte Annahme von Protokolldaten übernimmt der Baustein
 Einführung, Betrieb und Fragen zum Sicherheitskonzept: [www.fromix.de](https://www.fromix.de).
 Fehler und Wünsche nehmen wir als
 [Issue](https://github.com/fromix-de/patchgate/issues) entgegen. Sicherheitslücken melden Sie
-bitte nicht öffentlich, sondern über den Kontakt auf [www.fromix.de](https://www.fromix.de).
+bitte vertraulich, siehe [Sicherheitsrichtlinie](SECURITY.md).
 
 ## Lizenz
 

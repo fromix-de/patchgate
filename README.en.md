@@ -148,7 +148,7 @@ The controlled acceptance of log data is the task of [syslogGate](https://github
 
 Introduction, operation and questions on the security concept: [www.fromix.de](https://www.fromix.de).
 Please report errors and wishes as an [issue](https://github.com/fromix-de/patchgate/issues), but vulnerabilities
-confidentially through the contact on [www.fromix.de](https://www.fromix.de).
+confidentially, see the [security policy](SECURITY.md#security-policy).
 
 ## Licence
 
